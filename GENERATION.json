@@ -1,0 +1,35 @@
+{
+  "schema": "nxgenerator-receipt-v1",
+  "schema_version": 1,
+  "generator": {
+    "name": "zombieville2-development-build",
+    "version": "0.1.0-test.1"
+  },
+  "claims": {
+    "deterministic_scaffold": true,
+    "qemu_runtime_proven": true,
+    "physical_support_proven": false,
+    "release_ready": false
+  },
+  "artifacts": [
+    {
+      "mode": "0755",
+      "path": "Zombieville 2.sh",
+      "sha256": "263689cf98d62f554ccea0aba4836cc530befcb3e9df6ccd157efe7472202e50"
+    },
+    {
+      "mode": "0755",
+      "path": "zombieville2",
+      "sha256": "fb0c6a6f54b05e4518d9eceb85593f194ef5a020ac260a03e931a4b279451ad8"
+    }
+  ],
+  "source_pins": {
+    "owner_apk": {
+      "package": "com.MikaMobile.Zombieville2",
+      "version": "1.6.1",
+      "version_code": 6,
+      "size": 68427523,
+      "sha256": "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6"
+    }
+  }
+}

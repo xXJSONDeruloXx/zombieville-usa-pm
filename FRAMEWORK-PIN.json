@@ -1,0 +1,50 @@
+{
+  "schema": "nextos-framework-release-pin-v1",
+  "port_id": "zombieville2",
+  "port_version": "0.1.0-test.1",
+  "source_repository": "https://github.com/xXJSONDeruloXx/i-port-zombieville2",
+  "components": {
+    "nxbootstrap": {
+      "version": "0.6.17",
+      "role": "generated runtime launcher"
+    },
+    "nxloader": {
+      "version": "0.7.1",
+      "role": "linked runtime",
+      "vendored": "vendor/nxloader"
+    },
+    "nxcompat": {
+      "version": "0.2.1",
+      "role": "linked runtime",
+      "vendored": "vendor/nxcompat"
+    },
+    "nxgl": {
+      "version": "0.2.5",
+      "role": "linked runtime",
+      "vendored": "vendor/nxgl"
+    },
+    "nxabi": {
+      "version": "0.1.0",
+      "role": "host build gate"
+    },
+    "nxrelease": {
+      "version": "0.2.6",
+      "role": "host package gate"
+    },
+    "nxextract": {
+      "version": "1.2.10",
+      "role": "owner-data installer"
+    }
+  },
+  "not_integrated": {
+    "nxandroid": "Unity's observed JNI lifecycle remains adapter-owned",
+    "nxaudio": "The APK's OpenSL ES buffer queue is bridged directly to SDL audio"
+  },
+  "binary": {
+    "path": "zombieville2",
+    "sha256": "cb6e2b5f3955df2766c812626c6538fd059e21122da5f0ab8bbfcdfee72c80d4",
+    "architecture": "armv7-hard-float",
+    "interpreter": "/lib/ld-linux-armhf.so.3",
+    "max_glibc": "2.29"
+  }
+}

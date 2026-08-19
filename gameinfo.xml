@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Zombieville 2.sh</path>
+    <name>Zombieville 2</name>
+    <desc>Zombieville 2, the Mika Mobile action shooter.</desc>
+    <developer>Mika Mobile</developer>
+    <publisher>Mika Mobile</publisher>
+    <genre>Action, Shooter</genre>
+  </game>
+</gameList>

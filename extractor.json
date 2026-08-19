@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "zombieville2",
+  "version": "1.6.1-6-armv7-1",
+  "title": "Zombieville 2 1.6.1",
+  "abi_order": [
+    "armeabi-v7a"
+  ],
+  "input": {
+    "search_dirs": [
+      "gamedata",
+      "."
+    ],
+    "prefer_first_nonempty": true,
+    "sniff_all_in_primary": true,
+    "packages": [
+      "com.MikaMobile.Zombieville2"
+    ],
+    "max_files": 32,
+    "max_bundle_apks": 32,
+    "max_member_bytes": 536870912,
+    "max_bundle_bytes": 1073741824
+  },
+  "extract": [
+    {
+      "id": "owner-apk",
+      "source": {
+        "kind": "container"
+      },
+      "destination": "game.apk",
+      "validate": {
+        "type": "file",
+        "min_size": 68000000,
+        "max_size": 70000000,
+        "magic_hex": "504b0304"
+      }
+    }
+  ],
+  "hooks": [],
+  "validate": [
+    {
+      "path": "game.apk",
+      "type": "file",
+      "min_size": 68427523,
+      "max_size": 68427523,
+      "sha256": [
+        "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6"
+      ],
+      "magic_hex": "504b0304"
+    }
+  ],
+  "commit": [
+    "game.apk"
+  ],
+  "marker": ".nxextract-zombieville2.json",
+  "space": {
+    "safety_bytes": 134217728
+  },
+  "log": "nxextract.log",
+  "ui_success_seconds": 1,
+  "ui_error_seconds": 8
+}

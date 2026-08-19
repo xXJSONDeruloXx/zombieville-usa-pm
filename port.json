@@ -1,0 +1,17 @@
+{
+  "attr": {
+    "arch": [
+      "armhf"
+    ],
+    "min_glibc": "2.17",
+    "runtime": [],
+    "title": "Zombieville 2"
+  },
+  "items": [
+    "Zombieville 2.sh",
+    "zombieville2/"
+  ],
+  "items_opt": [],
+  "name": "zombieville2.zip",
+  "version": 4
+}

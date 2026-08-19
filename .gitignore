@@ -1,0 +1,12 @@
+.build/
+build/
+*.core
+log.txt
+angrybirds-nextos
+zombieville2
+zombieville2.zip
+gamedata/
+*.apk
+*.zip
+*.log
+__pycache__/

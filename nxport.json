@@ -1,0 +1,39 @@
+{
+  "architecture": "armv7",
+  "argument_mode": "game-dir-and-passthrough",
+  "enabled_quirks": [],
+  "executable": "zombieville2",
+  "home_mode": "preserve",
+  "id": "zombieville2",
+  "launcher_name": "Zombieville 2.sh",
+  "nxextract": {
+    "mode": "yes",
+    "version": "1.2.10"
+  },
+  "prepare_script": "",
+  "private_library_paths": [],
+  "required_capabilities": [
+    "host.portmaster",
+    "host.armhf-libs",
+    "graphics.window",
+    "graphics.gles2",
+    "graphics.egl",
+    "graphics.egl-config",
+    "graphics.drawable",
+    "input.controller-mapping"
+  ],
+  "required_files": [
+    "zombieville2",
+    "nxsplash-nextos",
+    "game.apk"
+  ],
+  "runtime_report": "log-and-logo",
+  "schema_version": 2,
+  "title": "Zombieville 2",
+  "language": {
+    "default": "en",
+    "supported": [
+      "en"
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "schema": "nxadapter-contract-v1",
+  "schema_version": 1,
+  "status": "development",
+  "release_ready": false,
+  "release_boundary": "ARMv7 QEMU runtime and audio are proven; physical controller validation remains",
+  "runtime_owner": "Unity 5.4 Android bridge",
+  "identity": {
+    "android_package": "com.MikaMobile.Zombieville2",
+    "game_version": "1.6.1",
+    "version_code": 6,
+    "guest_abi": "armeabi-v7a-softfp",
+    "owner_apk_size": 68427523,
+    "owner_apk_sha256": "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6",
+    "guest_library_path": "lib/armeabi-v7a/libmain.so",
+    "guest_uses_jni_onload": true
+  },
+  "framework": {
+    "runtime": [
+      "nxloader-0.7.1",
+      "nxcompat-0.2.1",
+      "nxgl-0.2.5"
+    ],
+    "host_gates": [
+      "nxabi-0.1.0",
+      "nxrelease-0.2.6"
+    ],
+    "extractor": "NXExtract-1.2.10",
+    "not_integrated": {
+      "nxandroid": "Unity's observed JNI lifecycle is reproduced by the adapter",
+      "nxaudio": "The APK's OpenSL ES output is bridged directly to the PortMaster SDL audio device"
+    }
+  },
+  "lifecycle": {
+    "policy": "preserve_observed_unity_order",
+    "sequence": [
+      "SDL-window-egl-gles-drawable",
+      "guest-load-from-owner-apk-memory",
+      "guest-relocate",
+      "guest-resolve-imports",
+      "guest-JNI_OnLoad",
+      "Unity-nativeRender",
+      "SDL-input-pump",
+      "bounded-process-exit"
+    ],
+    "source_evidence": [
+      "src/zv_probe.c",
+      "src/ab_jni.c",
+      "src/zv_input.c"
+    ]
+  },
+  "loader": {
+    "mapping": "owner-supplied ARMv7 ELF loaded from the validated APK",
+    "guest_libraries": [
+      "libmain.so",
+      "libmono.so",
+      "libunity.so"
+    ],
+    "protection": "guest relocations complete before execution"
+  },
+  "jni": {
+    "classes": [
+      "com/unity3d/player/UnityPlayer",
+      "com/unity3d/player/ReflectionHelper",
+      "android/view/InputDevice",
+      "android/view/KeyEvent",
+      "android/view/MotionEvent"
+    ],
+    "policy": "implement only surfaces observed during the APK's Unity startup and input paths"
+  },
+  "input": {
+    "authority": "APK globalgamemanagers InputManager plus managed script references",
+    "bindings": {
+      "left_stick": "Horizontal/Vertical analog axes in every mode",
+      "dpad": "touchscreen pointer by default; digital Horizontal/Vertical axes in movement mode",
+      "x": "Fire1 / joystick button 15",
+      "a": "touchscreen tap at pointer by default; Fire2 / joystick button 14 in movement mode",
+      "b": "Fire3 / joystick button 13",
+      "mode_shift": "Y toggles D-pad touchscreen-pointer and digital-movement modes",
+      "start": "Pause / joystick button 0",
+      "back": "Cancel / joystick button 1"
+    },
+    "physical_validation": false
+  },
+  "audio": {
+    "status": "qemu-and-handheld-intro-validated",
+    "native_surface": "OpenSL ES buffer queue bridged to SDL audio"
+  },
+  "persistence": {
+    "paths": [
+      "game-relative saves/",
+      "game-relative cache/"
+    ],
+    "owner_data": "validated game.apk remains private and is never included in source or release artifacts"
+  },
+  "validation": [
+    "host SHA-1 ABI test",
+    "host APK-derived input contract",
+    "ARM SDL virtual-controller input bridge test",
+    "ARM build in katamari-build:latest",
+    "QEMU Unity frame 120 and bounded clean exit"
+  ],
+  "prohibitions": [
+    "do not package the owner APK or extracted game data",
+    "do not claim complete physical controller support before device testing",
+    "do not infer gameplay actions for unobserved buttons"
+  ]
+}
