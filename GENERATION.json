@@ -2,7 +2,7 @@
   "schema": "nxgenerator-receipt-v1",
   "schema_version": 1,
   "generator": {
-    "name": "zombieville2-development-build",
+    "name": "zombievilleusa-qemu-gameplay-build",
     "version": "0.1.0-test.1"
   },
   "claims": {
@@ -14,22 +14,27 @@
   "artifacts": [
     {
       "mode": "0755",
-      "path": "Zombieville 2.sh",
-      "sha256": "263689cf98d62f554ccea0aba4836cc530befcb3e9df6ccd157efe7472202e50"
+      "path": "Zombieville USA.sh",
+      "sha256": "4e12b11dd7f785f7d97a5e112df72f674c29a671296aafce9d6c2ab08cbb3933"
     },
     {
       "mode": "0755",
-      "path": "zombieville2",
-      "sha256": "fb0c6a6f54b05e4518d9eceb85593f194ef5a020ac260a03e931a4b279451ad8"
+      "path": "zombievilleusa",
+      "sha256": "afb60283e25b17ce0ec122adf692973d2dabd7b5b52e7b5964e0a587078716a9"
+    },
+    {
+      "mode": "0644",
+      "path": "managed/Assembly-UnityScript.dll",
+      "sha256": "0461a7285e822c8f0c89bf21cc7c6aec69437bd38666a3c51d241027f6897b56"
     }
   ],
   "source_pins": {
     "owner_apk": {
-      "package": "com.MikaMobile.Zombieville2",
-      "version": "1.6.1",
-      "version_code": 6,
-      "size": 68427523,
-      "sha256": "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6"
+      "package": "com.MikaMobile.ZombievilleUSA",
+      "version": "1.1",
+      "version_code": 1,
+      "size": 21306634,
+      "sha256": "dcc54845b87c8f2be986cfe42fed9d3fc727e52be3fdb2961ab82103cf324cad"
     }
   }
 }

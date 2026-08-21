@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 struct fake_event {
   int kind;
@@ -25,6 +26,11 @@ void ab_log(const char *format, ...) {
   vprintf(format, args);
   putchar('\n');
   va_end(args);
+}
+
+int ab_env_int(const char *name, int fallback) {
+  const char *value = getenv(name);
+  return value && *value ? (int)strtol(value, NULL, 0) : fallback;
 }
 
 void ab_jni_set_gamepad_available(int available) {
@@ -157,6 +163,11 @@ int main(void) {
   pump_once();
   SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_Y, 0);
   pump_once();
+  SDL_JoystickSetVirtualAxis(joystick, 0, -32768);
+  SDL_JoystickSetVirtualAxis(joystick, 1, 32767);
+  pump_once();
+  SDL_JoystickSetVirtualAxis(joystick, 0, 0);
+  SDL_JoystickSetVirtualAxis(joystick, 1, 0);
   SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_DPAD_UP, 1);
   pump_once();
   SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_DPAD_UP, 0);
@@ -173,6 +184,22 @@ int main(void) {
     return 5;
   }
   printf("pointer_moved=%d dpad_keys=%d\n", pointer_moved, saw_dpad_key);
+
+  /* Start+Select is the PortMaster exit chord and must reach the native loop. */
+  SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_BACK, 1);
+  SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_START, 1);
+  int exit_requested = 0;
+  for (int i = 0; i < 70 && !exit_requested; ++i) {
+    exit_requested = zv_input_pump(NULL, NULL, inject);
+    SDL_Delay(5);
+  }
+  SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_START, 0);
+  SDL_JoystickSetVirtualButton(joystick, SDL_CONTROLLER_BUTTON_BACK, 0);
+  if (!exit_requested) {
+    fprintf(stderr, "exit chord test failed\n");
+    return 6;
+  }
+  printf("exit_chord=1\n");
 
   zv_input_shutdown();
   SDL_JoystickDetachVirtual(index);

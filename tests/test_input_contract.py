@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed if the APK-derived Zombieville 2 input contract regresses."""
+"""Fail closed if the APK-derived Zombieville USA input contract regresses."""
 
 from pathlib import Path
 
@@ -10,18 +10,18 @@ source = (Path(__file__).resolve().parents[1] / "src" / "zv_input.c").read_text(
 
 checks = {
     "A follows the APK Fire2 binding":
-        "[SDL_CONTROLLER_BUTTON_A] = KEYCODE_BUTTON_14," in source,
+        "[SDL_CONTROLLER_BUTTON_A] = KEYCODE_BUTTON_B," in source,
     "B follows the APK Fire3 binding":
-        "[SDL_CONTROLLER_BUTTON_B] = KEYCODE_BUTTON_13," in source,
+        "[SDL_CONTROLLER_BUTTON_B] = KEYCODE_BUTTON_C," in source,
     "X follows the APK Fire1 binding":
-        "[SDL_CONTROLLER_BUTTON_X] = KEYCODE_BUTTON_15," in source,
+        "[SDL_CONTROLLER_BUTTON_X] = KEYCODE_BUTTON_A," in source,
     "Back follows the APK Cancel binding":
         "[SDL_CONTROLLER_BUTTON_BACK] = KEYCODE_BUTTON_B," in source
         and "KEYCODE_BUTTON_B = 97" in source,
     "D-pad defaults to the touchscreen pointer": all(
         token in source for token in (
-            "g_pointer_mode = 1",
-            "move_pointer(dpad_x, dpad_y)",
+            "g_control_mode = ZV_CONTROL_MODE_TOUCH",
+            "move_pointer(clamp_axis(pointer_x), clamp_axis(pointer_y))",
             "ab_jni_touch_event(TOUCH_ACTION_DOWN",
             "ab_jni_touch_event(TOUCH_ACTION_UP",
         )
@@ -29,8 +29,9 @@ checks = {
     "Y toggles D-pad pointer and movement modes": all(
         token in source for token in (
             "SDL_CONTROLLER_BUTTON_Y",
-            "g_pointer_mode = !g_pointer_mode",
-            "digital movement",
+            "g_control_mode == ZV_CONTROL_MODE_TOUCH",
+            "ZV_CONTROL_MODE_GAMEPLAY",
+            "gameplay movement",
         )
     ),
     "movement mode merges D-pad with the left stick": all(
@@ -39,7 +40,7 @@ checks = {
             "ly = clamp_axis(ly + dpad_y)",
         )
     ),
-    "Pause uses Unity joystick button 0":
+    "Submit and pause use Unity joystick button 0":
         "[SDL_CONTROLLER_BUTTON_START] = KEYCODE_BUTTON_A," in source
         and "KEYCODE_BUTTON_A = 96" in source,
     "left and right analog axes are forwarded": all(
@@ -52,9 +53,42 @@ checks = {
     ),
     "analog events require a real controller":
         "if (inject && g_controller)" in source,
+    "H700 touch rotation is normalized and configurable": all(
+        token in source for token in (
+            "zv_input_set_touch_rotation",
+            "case 90:",
+            "*transformed_x = y",
+            "*transformed_y = x",
+            "*transformed_y = height - y",
+            "transform_touch",
+        )
+    ),
+    "the left stick can move the target pointer": all(
+        token in source for token in (
+            "apply_deadzone(lx)",
+            "apply_deadzone(ly)",
+            "POINTER_STICK_DEADZONE",
+        )
+    ),
+    "keyboard fallback is retained alongside a controller": all(
+        token in source for token in (
+            "g_keyboard_buttons",
+            "g_controller_buttons",
+            "g_buttons[button] = g_controller_buttons[button] ||",
+        )
+    ),
     "Unity device availability follows SDL device state":
         "ab_jni_set_gamepad_available(g_controller != NULL);" in source
         and "ab_jni_set_gamepad_available(0);" in source,
+    "Start+Select exits after a held chord": all(
+        token in source
+        for token in (
+            "EXIT_CHORD_HOLD_MS 250u",
+            "g_buttons[SDL_CONTROLLER_BUTTON_START]",
+            "g_buttons[SDL_CONTROLLER_BUTTON_BACK]",
+            "Start+Select exit chord accepted",
+        )
+    ),
     "keyboard fallback remains available": all(
         token in source for token in (
             "SDL_SCANCODE_UP",
@@ -70,6 +104,6 @@ checks = {
 
 failed = [name for name, passed in checks.items() if not passed]
 if failed:
-    raise SystemExit("zombieville2 input contract: FAIL: " + "; ".join(failed))
+    raise SystemExit("zombievilleusa input contract: FAIL: " + "; ".join(failed))
 
-print("zombieville2 input contract: PASS APK-bindings=1 pointer=1 analog=1 keyboard=1")
+print("zombievilleusa input contract: PASS APK-bindings=1 pointer=1 analog=1 keyboard=1")

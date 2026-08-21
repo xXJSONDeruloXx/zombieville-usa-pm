@@ -248,8 +248,14 @@ nxloader_result ab_add_gl_provider(nxloader_registry *registry) {
   DIRECT(glUniform3fv);
   DIRECT(glUniform4fv);
   DIRECT(glUniform1iv);
+  DIRECT(glUniform2iv);
+  DIRECT(glUniform3iv);
+  DIRECT(glUniform4iv);
   DIRECT(glUniformMatrix3fv);
   DIRECT(glUniformMatrix4fv);
+  DIRECT(glStencilFuncSeparate);
+  DIRECT(glStencilOpSeparate);
+  DIRECT(glGetFramebufferAttachmentParameteriv);
   DIRECT(glUseProgram);
   DIRECT(glValidateProgram);
   DIRECT(glVertexAttribPointer);
@@ -259,7 +265,7 @@ nxloader_result ab_add_gl_provider(nxloader_registry *registry) {
 
   memset(&provider, 0, sizeof(provider));
   provider.struct_size = sizeof(provider);
-  provider.name = "zombieville2-gles2";
+  provider.name = "zombievilleusa-gles2";
   provider.symbols = symbols;
   provider.symbol_count = count;
   provider.priority = 40;

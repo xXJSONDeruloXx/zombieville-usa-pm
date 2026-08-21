@@ -1,4 +1,4 @@
-/* Minimal OpenSL ES -> SDL audio bridge for Unity 5.4 FMOD output. */
+/* Minimal OpenSL ES -> SDL audio bridge for Unity 4.7.2 FMOD output. */
 #define _GNU_SOURCE
 
 #include <SDL.h>

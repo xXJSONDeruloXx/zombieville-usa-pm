@@ -5,13 +5,13 @@
     ],
     "min_glibc": "2.17",
     "runtime": [],
-    "title": "Zombieville 2"
+    "title": "Zombieville USA"
   },
   "items": [
-    "Zombieville 2.sh",
-    "zombieville2/"
+    "Zombieville USA.sh",
+    "zombievilleusa/"
   ],
   "items_opt": [],
-  "name": "zombieville2.zip",
+  "name": "zombievilleusa.zip",
   "version": 4
 }

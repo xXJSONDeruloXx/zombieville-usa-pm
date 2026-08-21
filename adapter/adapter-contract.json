@@ -3,15 +3,15 @@
   "schema_version": 1,
   "status": "development",
   "release_ready": false,
-  "release_boundary": "ARMv7 QEMU runtime and audio are proven; physical controller validation remains",
-  "runtime_owner": "Unity 5.4 Android bridge",
+  "release_boundary": "ARMv7 QEMU gameplay and audio are proven; physical controller validation remains",
+  "runtime_owner": "Unity 4.7.2 Android bridge",
   "identity": {
-    "android_package": "com.MikaMobile.Zombieville2",
-    "game_version": "1.6.1",
-    "version_code": 6,
+    "android_package": "com.MikaMobile.ZombievilleUSA",
+    "game_version": "1.1",
+    "version_code": 1,
     "guest_abi": "armeabi-v7a-softfp",
-    "owner_apk_size": 68427523,
-    "owner_apk_sha256": "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6",
+    "owner_apk_size": 21306634,
+    "owner_apk_sha256": "dcc54845b87c8f2be986cfe42fed9d3fc727e52be3fdb2961ab82103cf324cad",
     "guest_library_path": "lib/armeabi-v7a/libmain.so",
     "guest_uses_jni_onload": true
   },
@@ -73,9 +73,9 @@
     "bindings": {
       "left_stick": "Horizontal/Vertical analog axes in every mode",
       "dpad": "touchscreen pointer by default; digital Horizontal/Vertical axes in movement mode",
-      "x": "Fire1 / joystick button 15",
-      "a": "touchscreen tap at pointer by default; Fire2 / joystick button 14 in movement mode",
-      "b": "Fire3 / joystick button 13",
+      "x": "Fire1 / joystick button 0",
+      "a": "touchscreen tap at pointer by default; Fire2 / joystick button 1 in movement mode",
+      "b": "Fire3 / joystick button 2",
       "mode_shift": "Y toggles D-pad touchscreen-pointer and digital-movement modes",
       "start": "Pause / joystick button 0",
       "back": "Cancel / joystick button 1"
@@ -83,7 +83,7 @@
     "physical_validation": false
   },
   "audio": {
-    "status": "qemu-and-handheld-intro-validated",
+    "status": "qemu-gameplay-and-handheld-intro-validated",
     "native_surface": "OpenSL ES buffer queue bridged to SDL audio"
   },
   "persistence": {
@@ -98,7 +98,7 @@
     "host APK-derived input contract",
     "ARM SDL virtual-controller input bridge test",
     "ARM build in katamari-build:latest",
-    "QEMU Unity frame 120 and bounded clean exit"
+    "QEMU gameplay frame with HUD, player, enemies, controls, and bounded clean exit"
   ],
   "prohibitions": [
     "do not package the owner APK or extracted game data",

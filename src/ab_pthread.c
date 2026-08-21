@@ -464,22 +464,6 @@ static int b_pthread_create(pthread_t *thread, void **attr_slot,
     pthread_attr_setstacksize(&attr, 1024 * 1024);
   if (guest_attr && (guest_attr->flags & BIONIC_ATTR_DETACHED))
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-  if (ab_env_int("ZV_THREAD_TRACE", 0))
-    ab_log("[pthread] create guest_attr=%p stack=%zu flags=%#x start=%p arg=%p",
-           attr_slot, guest_attr ? guest_attr->stack_size : 0,
-           guest_attr ? guest_attr->flags : 0, (void *)start, arg);
-  if (ab_env_int("ZV_THREAD_TRACE", 0) && arg)
-    ab_log("[pthread] create arg_words=%08x,%08x,%08x,%08x",
-           ((const uint32_t *)arg)[0], ((const uint32_t *)arg)[1],
-           ((const uint32_t *)arg)[2], ((const uint32_t *)arg)[3]);
-  if (ab_env_int("ZV_THREAD_TRACE", 0) && arg && ((const uint32_t *)arg)[1]) {
-    const uint32_t *start_argument =
-        (const uint32_t *)(uintptr_t)((const uint32_t *)arg)[1];
-    ab_log("[pthread] start_arg_words=%08x,%08x,%08x,%08x,%08x,%08x,%08x,%08x",
-           start_argument[0], start_argument[1], start_argument[2],
-           start_argument[3], start_argument[4], start_argument[5],
-           start_argument[6], start_argument[7]);
-  }
   if (ab_env_int("ZV_DIRECT_PTHREAD", 0)) {
     free(start_data);
     start_data = NULL;
@@ -494,9 +478,6 @@ static int b_pthread_create(pthread_t *thread, void **attr_slot,
     if (thread)
       *thread = 0;
   }
-  if (ab_env_int("ZV_THREAD_TRACE", 0))
-    ab_log("[pthread] create result=%d thread=%p", rc,
-           thread ? (void *)(uintptr_t)*thread : NULL);
   return rc;
 }
 
@@ -543,9 +524,6 @@ static int b_pthread_sigmask(int how, const void *set, void *old) {
   sigset_t *host_old_ptr = guest_old ? &host_old : NULL;
   int result;
 
-  if (ab_env_int("ZV_SIGNAL_TRACE", 0))
-    ab_log("[signal] pthread_sigmask how=%d set=%08x old=%p", how,
-           guest_set ? *guest_set : 0, old);
   if (guest_set) {
     b_signal_mask_to_host(*guest_set, &host_set);
     host_set_ptr = &host_set;
@@ -553,9 +531,6 @@ static int b_pthread_sigmask(int how, const void *set, void *old) {
   result = pthread_sigmask(how, host_set_ptr, host_old_ptr);
   if (result == 0 && guest_old)
     *guest_old = b_signal_mask_from_host(&host_old);
-  if (ab_env_int("ZV_SIGNAL_TRACE", 0))
-    ab_log("[signal] pthread_sigmask result=%d old=%08x", result,
-           guest_old ? *guest_old : 0);
   return result;
 }
 

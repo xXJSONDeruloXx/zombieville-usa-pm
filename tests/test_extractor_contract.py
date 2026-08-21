@@ -10,7 +10,7 @@ source = (
 
 if "--ui none" not in source or "--require-ui" in source:
     raise SystemExit(
-        "zombieville2 extractor contract: FAIL headless runner is not enforced"
+        "zombievilleusa extractor contract: FAIL headless runner is not enforced"
     )
 
-print("zombieville2 extractor contract: PASS headless owner-data install")
+print("zombievilleusa extractor contract: PASS headless owner-data install")

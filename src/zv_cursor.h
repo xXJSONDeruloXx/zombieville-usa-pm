@@ -1,4 +1,4 @@
-/* Visible touchscreen pointer overlay for Zombieville 2. */
+/* Visible touchscreen pointer overlay for Zombieville USA. */
 #ifndef ZV_CURSOR_H
 #define ZV_CURSOR_H
 

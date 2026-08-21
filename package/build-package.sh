@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, gate and bundle the public danman BYO-data release.
+# Build, gate and bundle the public Zombieville USA BYO-data release.
 #
 # Generated from framework/nxrelease/templates/build-package.sh.in. This is
 # the one shape every port packages through, so nx-ship-port can build,
@@ -31,8 +31,8 @@ fi
 NXRELEASE="$FRAMEWORK_ROOT/nxrelease/nxrelease.py"
 RENDER="$FRAMEWORK_ROOT/nxrelease/nx-render-manifest.py"
 MANIFEST="$PORT_DIR/nxrelease.json"
-PORT_ID=zombieville2
-SOURCE_URL=https://github.com/xXJSONDeruloXx/i-port-zombieville2
+PORT_ID=zombievilleusa
+SOURCE_URL=https://github.com/xXJSONDeruloXx/zombieville-usa-pm
 MAX_GLIBC=2.30
 
 fail() { printf '%s package error: %s\n' "$PORT_ID" "$*" >&2; exit 1; }
@@ -54,6 +54,9 @@ fi
 
 python3 -B "$RENDER" --port-dir "$PORT_DIR" --framework-root "$FRAMEWORK_ROOT" \
   --source-url "$SOURCE_URL" --max-glibc "$MAX_GLIBC" || fail 'manifest render failed'
+
+python3 -B "$PORT_DIR/package/add-managed-compat.py" "$MANIFEST" ||
+  fail 'managed compatibility payload injection failed'
 
 python3 -B "$NXRELEASE" validate --manifest "$MANIFEST" --max-glibc "$MAX_GLIBC" ||
   fail 'manifest validation failed'

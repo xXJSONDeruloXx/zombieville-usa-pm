@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "id": "zombieville2",
-  "version": "1.6.1-6-armv7-1",
-  "title": "Zombieville 2 1.6.1",
+  "id": "zombievilleusa",
+  "version": "1.1-1-armv7-1",
+  "title": "Zombieville USA 1.1",
   "abi_order": [
     "armeabi-v7a"
   ],
@@ -14,7 +14,7 @@
     "prefer_first_nonempty": true,
     "sniff_all_in_primary": true,
     "packages": [
-      "com.MikaMobile.Zombieville2"
+      "com.MikaMobile.ZombievilleUSA"
     ],
     "max_files": 32,
     "max_bundle_apks": 32,
@@ -30,8 +30,8 @@
       "destination": "game.apk",
       "validate": {
         "type": "file",
-        "min_size": 68000000,
-        "max_size": 70000000,
+        "min_size": 20000000,
+        "max_size": 25000000,
         "magic_hex": "504b0304"
       }
     }
@@ -41,10 +41,10 @@
     {
       "path": "game.apk",
       "type": "file",
-      "min_size": 68427523,
-      "max_size": 68427523,
+      "min_size": 21306634,
+      "max_size": 21306634,
       "sha256": [
-        "e88b9fdf9ed22b80b8803c7cba5540e3e19afd709803c29f3b757a24042967f6"
+        "dcc54845b87c8f2be986cfe42fed9d3fc727e52be3fdb2961ab82103cf324cad"
       ],
       "magic_hex": "504b0304"
     }
@@ -52,7 +52,7 @@
   "commit": [
     "game.apk"
   ],
-  "marker": ".nxextract-zombieville2.json",
+  "marker": ".nxextract-zombievilleusa.json",
   "space": {
     "safety_bytes": 134217728
   },

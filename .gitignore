@@ -3,10 +3,14 @@ build/
 *.core
 log.txt
 angrybirds-nextos
-zombieville2
-zombieville2.zip
+zombievilleusa
+zombievilleusa.zip
 gamedata/
 *.apk
 *.zip
 *.log
+*.core
+assets/
+saves/
+cache/
 __pycache__/

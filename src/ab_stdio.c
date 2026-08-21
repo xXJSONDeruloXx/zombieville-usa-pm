@@ -101,7 +101,7 @@ static int is_write(const char *mode) {
 static const char *resolve_resource_split(const char *path, const char *mode,
                                           char *resolved,
                                           size_t resolved_size) {
-  static const char suffix[] = ".resource.split0";
+  static const char suffix[] = ".split0";
   size_t path_length;
   size_t suffix_length = sizeof(suffix) - 1;
   if (!path || !mode || is_write(mode))
@@ -110,7 +110,7 @@ static const char *resolve_resource_split(const char *path, const char *mode,
   if (path_length <= suffix_length ||
       strcmp(path + path_length - suffix_length, suffix) != 0)
     return path;
-  path_length -= strlen(".split0");
+  path_length -= suffix_length;
   if (path_length + 1 > resolved_size)
     return path;
   memcpy(resolved, path, path_length);
@@ -207,6 +207,9 @@ static size_t b_fread(void *ptr, size_t size, size_t nmemb, void *stream) {
   unsigned char *out = ptr;
   if (total == 0)
     return 0;
+  if (ab_env_int("AB_FREAD_LOG", 0))
+    ab_log("[stdio] fread fd=%d pos=%ld size=%zu nmemb=%zu", f->_file,
+           (long)lseek(f->_file, 0, SEEK_CUR) - f->_r, size, nmemb);
   if (f->_r > 0) {
     size_t k = (size_t)f->_r < total ? (size_t)f->_r : total;
     memcpy(out, f->_p, k);
@@ -282,6 +285,9 @@ static int b_fseek(void *stream, long offset, int whence) {
     target = logical_pos(f) + offset;
   else
     target = (long)lseek(f->_file, 0, SEEK_END) + offset;
+  if (ab_env_int("AB_FREAD_LOG", 0))
+    ab_log("[stdio] fseek fd=%d offset=%ld whence=%d target=%ld", f->_file,
+           offset, whence, target);
   long r = (long)lseek(f->_file, target, SEEK_SET);
   f->_p = f->_bf_base;
   f->_r = 0;
@@ -511,7 +517,7 @@ nxloader_result ab_add_stdio_provider(nxloader_registry *registry) {
 
   memset(&provider, 0, sizeof(provider));
   provider.struct_size = sizeof(provider);
-  provider.name = "zombieville2-stdio";
+  provider.name = "zombievilleusa-stdio";
   provider.symbols = symbols;
   provider.symbol_count = count;
   provider.priority = 30;

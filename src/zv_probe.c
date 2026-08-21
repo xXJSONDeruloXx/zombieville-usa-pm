@@ -1,9 +1,10 @@
-/* Zombieville 2 ARMv7 loader bring-up probe. */
+/* Zombieville USA ARMv7 loader bring-up probe. */
 #define _GNU_SOURCE
 
 #include <stdint.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <math.h>
 #include <netdb.h>
 #include <pthread.h>
@@ -16,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/syscall.h>
+#include <sys/stat.h>
 #include <ucontext.h>
 #include <unistd.h>
 
@@ -58,27 +60,19 @@ static void *zv_gpg_stub_symbol(const char *name) {
   return (void *)zv_gpg_stub_zero;
 }
 
-typedef void (*zv_mono_set_dirs_fn)(const char *, const char *)
-    __attribute__((pcs("aapcs")));
-typedef void (*zv_mono_set_rootdir_fn)(const char *)
-    __attribute__((pcs("aapcs")));
-typedef void (*zv_mono_set_assemblies_path_fn)(const char *)
-    __attribute__((pcs("aapcs")));
-typedef void *(*zv_mono_jit_init_version_fn)(const char *, const char *)
-    __attribute__((pcs("aapcs")));
-typedef void (*zv_mono_register_bundled_fn)(const void *)
-    __attribute__((pcs("aapcs")));
 typedef void (*zv_mono_file_map_override_fn)(const void *, const void *,
                                              const void *, const void *,
                                              const void *, const void *)
     __attribute__((pcs("aapcs")));
+typedef void *(*zv_mono_image_open_fn)(void *, uint32_t, int, int *, int,
+                                       const char *)
+    __attribute__((pcs("aapcs")));
 
-static zv_mono_set_dirs_fn g_mono_set_dirs;
-static zv_mono_set_rootdir_fn g_mono_set_rootdir;
-static zv_mono_set_assemblies_path_fn g_mono_set_assemblies_path;
-static zv_mono_jit_init_version_fn g_mono_jit_init_version;
-static zv_mono_register_bundled_fn g_mono_register_bundled;
 static zv_mono_file_map_override_fn g_mono_file_map_override;
+static zv_mono_image_open_fn g_mono_image_open;
+static unsigned char *g_managed_override_data;
+static size_t g_managed_override_size;
+static int g_managed_override_checked;
 
 typedef struct ZvMonoAssetFile ZvMonoAssetFile;
 typedef struct ZvMonoAssetMap {
@@ -110,6 +104,63 @@ static const char *zv_mono_asset_path(const char *name) {
   return assets ? assets + 8 : name;
 }
 
+static const void *zv_managed_override(const char *asset_name,
+                                       size_t *out_size) {
+  char path[2048];
+  struct stat st;
+  unsigned char *data;
+  size_t offset = 0;
+  int fd;
+
+  if (!asset_name ||
+      strcmp(asset_name, "bin/Data/Managed/Assembly-UnityScript.dll") != 0)
+    return NULL;
+  if (g_managed_override_checked) {
+    if (out_size)
+      *out_size = g_managed_override_size;
+    return g_managed_override_data;
+  }
+  g_managed_override_checked = 1;
+  if (snprintf(path, sizeof(path), "%s/managed/Assembly-UnityScript.dll",
+               ab_gamedir()) >= (int)sizeof(path))
+    return NULL;
+  fd = open(path, O_RDONLY);
+  if (fd < 0) {
+    if (errno != ENOENT)
+      ab_log("[mono] managed compatibility assembly open failed: %s", path);
+    return NULL;
+  }
+  if (fstat(fd, &st) != 0 || st.st_size <= 0 ||
+      (uintmax_t)st.st_size > SIZE_MAX) {
+    close(fd);
+    ab_log("[mono] managed compatibility assembly stat failed: %s", path);
+    return NULL;
+  }
+  data = malloc((size_t)st.st_size);
+  if (!data) {
+    close(fd);
+    return NULL;
+  }
+  while (offset < (size_t)st.st_size) {
+    ssize_t count = read(fd, data + offset, (size_t)st.st_size - offset);
+    if (count <= 0) {
+      free(data);
+      close(fd);
+      ab_log("[mono] managed compatibility assembly read failed: %s", path);
+      return NULL;
+    }
+    offset += (size_t)count;
+  }
+  close(fd);
+  g_managed_override_data = data;
+  g_managed_override_size = (size_t)st.st_size;
+  if (out_size)
+    *out_size = g_managed_override_size;
+  ab_log("[mono] managed compatibility assembly loaded: %zu bytes",
+         g_managed_override_size);
+  return g_managed_override_data;
+}
+
 static void zv_mono_asset_release(ZvMonoAssetFile *file) {
   if (!file)
     return;
@@ -127,7 +178,6 @@ static ZvMonoAssetFile *zv_mono_asset_from_token(int token) {
 static ZvMonoAssetFile * __attribute__((pcs("aapcs")))
 zv_mono_asset_open(const char *name) {
   const char *asset_name = zv_mono_asset_path(name);
-  const char *resolved_name = asset_name;
   ZvMonoAssetFile *file;
   size_t size = 0;
   int owned = 0;
@@ -136,14 +186,16 @@ zv_mono_asset_open(const char *name) {
 
   if (!asset_name)
     return NULL;
-  data = ab_apk_asset(asset_name, &size, &owned);
+  data = zv_managed_override(asset_name, &size);
+  if (data) {
+    owned = 0;
+  } else {
+    data = ab_apk_asset(asset_name, &size, &owned);
+  }
   if (!data &&
       strcmp(asset_name, "bin/Data/Managed/mono/2.0/mscorlib.dll") == 0) {
-    resolved_name = "bin/Data/Managed/mscorlib.dll";
-    data = ab_apk_asset(resolved_name, &size, &owned);
+    data = ab_apk_asset("bin/Data/Managed/mscorlib.dll", &size, &owned);
   }
-  ab_log("[mono] asset_open name=%s resolved=%s result=%s size=%zu", name,
-         resolved_name, data ? "ok" : "miss", size);
   if (!data)
     return NULL;
 
@@ -175,13 +227,11 @@ zv_mono_asset_open(const char *name) {
 
 static uint64_t __attribute__((pcs("aapcs")))
 zv_mono_asset_size(ZvMonoAssetFile *file) {
-  ab_log("[mono] asset_size file=%p size=%zu", file, file ? file->size : 0);
   return file ? (uint64_t)file->size : 0;
 }
 
 static int __attribute__((pcs("aapcs")))
 zv_mono_asset_fd(ZvMonoAssetFile *file) {
-  ab_log("[mono] asset_fd file=%p token=%d", file, file ? file->token : -1);
   return file ? file->token : -1;
 }
 
@@ -209,8 +259,6 @@ static void * __attribute__((pcs("aapcs"))) zv_mono_asset_map(
   ZvMonoAssetFile *file;
   ZvMonoAssetMap *map;
   (void)flags;
-  ab_log("[mono] asset_map token=%d length=%zu offset=%llu", token, length,
-         (unsigned long long)offset);
   if (ret_handle)
     *ret_handle = NULL;
   pthread_mutex_lock(&g_mono_asset_lock);
@@ -229,8 +277,6 @@ static void * __attribute__((pcs("aapcs"))) zv_mono_asset_map(
   map->file = file;
   if (ret_handle)
     *ret_handle = map;
-  ab_log("[mono] asset_map -> %p handle=%p", file->data + (size_t)offset,
-         map);
   return (void *)(file->data + (size_t)offset);
 }
 
@@ -240,7 +286,6 @@ zv_mono_asset_unmap(void *address, void *handle) {
   ZvMonoAssetFile *file;
   int release = 0;
   (void)address;
-  ab_log("[mono] asset_unmap address=%p handle=%p", address, handle);
   if (!map)
     return 0;
   file = map->file;
@@ -260,59 +305,39 @@ zv_mono_asset_unmap(void *address, void *handle) {
   return 0;
 }
 
-static void __attribute__((pcs("aapcs"))) zv_trace_mono_set_dirs(
-    const char *assembly_dir, const char *config_dir) {
-  ab_log("[mono] mono_set_dirs assembly=%s config=%s",
-         assembly_dir ? assembly_dir : "(null)",
-         config_dir ? config_dir : "(null)");
-  if (g_mono_set_dirs)
-    g_mono_set_dirs(assembly_dir, config_dir);
-}
-
-static void __attribute__((pcs("aapcs"))) zv_trace_mono_set_rootdir(
-    const char *root_dir) {
-  ab_log("[mono] mono_set_rootdir root=%s", root_dir ? root_dir : "(null)");
-  if (g_mono_set_rootdir)
-    g_mono_set_rootdir(root_dir);
-}
-
-static void __attribute__((pcs("aapcs"))) zv_trace_mono_set_assemblies_path(
-    const char *assemblies_path) {
-  ab_log("[mono] mono_set_assemblies_path path=%s",
-         assemblies_path ? assemblies_path : "(null)");
-  if (g_mono_set_assemblies_path)
-    g_mono_set_assemblies_path(assemblies_path);
-}
-
-static void * __attribute__((pcs("aapcs"))) zv_trace_mono_jit_init_version(
-    const char *root_domain_name, const char *runtime_version) {
-  void *domain = NULL;
-  ab_log("[mono] mono_jit_init_version domain=%s runtime=%s",
-         root_domain_name ? root_domain_name : "(null)",
-         runtime_version ? runtime_version : "(null)");
-  if (g_mono_jit_init_version)
-    domain = g_mono_jit_init_version(root_domain_name, runtime_version);
-  ab_log("[mono] mono_jit_init_version -> %p", domain);
-  return domain;
-}
-
-static void __attribute__((pcs("aapcs"))) zv_trace_mono_register_bundled(
-    const void *assemblies) {
-  ab_log("[mono] mono_register_bundled_assemblies table=%p", assemblies);
-  if (g_mono_register_bundled)
-    g_mono_register_bundled(assemblies);
-}
-
-static void __attribute__((pcs("aapcs"))) zv_trace_mono_file_map_override(
+static void __attribute__((pcs("aapcs"))) zv_mono_file_map_override_bridge(
     const void *arg0, const void *arg1, const void *arg2, const void *arg3,
     const void *arg4, const void *arg5) {
-  ab_log("[mono] mono_file_map_override args=%p,%p,%p,%p,%p,%p", arg0, arg1,
-         arg2, arg3, arg4, arg5);
+  (void)arg0;
+  (void)arg1;
+  (void)arg2;
+  (void)arg3;
+  (void)arg4;
+  (void)arg5;
   if (g_mono_file_map_override)
     g_mono_file_map_override(
         (const void *)zv_mono_asset_open, (const void *)zv_mono_asset_size,
         (const void *)zv_mono_asset_fd, (const void *)zv_mono_asset_close,
         (const void *)zv_mono_asset_map, (const void *)zv_mono_asset_unmap);
+}
+
+static void * __attribute__((pcs("aapcs"))) zv_mono_image_open_compat(
+    void *data, uint32_t length, int need_copy, int *status, int refonly,
+    const char *name) {
+  size_t override_size = 0;
+  const void *override = NULL;
+  if (name && strstr(name, "/Assembly-UnityScript.dll")) {
+    override = zv_managed_override("bin/Data/Managed/Assembly-UnityScript.dll",
+                                   &override_size);
+    if (override && override_size <= UINT32_MAX) {
+      data = (void *)override;
+      length = (uint32_t)override_size;
+      need_copy = 1;
+    }
+  }
+  return g_mono_image_open
+             ? g_mono_image_open(data, length, need_copy, status, refonly, name)
+             : NULL;
 }
 
 static void zv_crash_handler(int signal_number, siginfo_t *info, void *context) {
@@ -376,6 +401,7 @@ static void zv_install_crash_handler(void) {
 static int g_page_size = 4096;
 static int g_data_start;
 static int g_android_token;
+static unsigned char zv_st_nothrow;
 
 static int zv_input_event_zero(const void *event) {
   (void)event;
@@ -419,6 +445,10 @@ static int __attribute__((pcs("aapcs"))) zv_isfinitef(float value) {
   return isfinite(value) ? 1 : 0;
 }
 
+static int __attribute__((pcs("aapcs"))) zv_fpclassifyf(float value) {
+  return fpclassify(value);
+}
+
 static void __attribute__((pcs("aapcs"), noreturn)) zv_assert2(
     const char *file, int line, const char *function, const char *expression) {
   ab_log("[assert] %s:%d %s: %s", file ? file : "?", line,
@@ -426,8 +456,84 @@ static void __attribute__((pcs("aapcs"), noreturn)) zv_assert2(
   _exit(134);
 }
 
+static void __attribute__((pcs("aapcs"), noreturn)) zv_cxa_pure_virtual(void) {
+  ab_log("[cxx] __cxa_pure_virtual called");
+  _exit(134);
+}
+
 static int zv_tkill(int tid, int signal_number) {
   return (int)syscall(SYS_tkill, tid, signal_number);
+}
+
+static int zv_alooper_poll_all(int timeout, int *out_fd, int *out_events,
+                               void **out_data) {
+  (void)timeout;
+  if (out_fd)
+    *out_fd = -1;
+  if (out_events)
+    *out_events = 0;
+  if (out_data)
+    *out_data = NULL;
+  return -1;
+}
+
+static int zv_alooper_wake(void *looper) {
+  (void)looper;
+  return 0;
+}
+
+static void zv_input_queue_attach(void *queue, void *looper, int ident,
+                                  void *callback, void *data) {
+  (void)queue;
+  (void)looper;
+  (void)ident;
+  (void)callback;
+  (void)data;
+}
+
+static void zv_input_queue_detach(void *queue) { (void)queue; }
+
+static int zv_input_queue_get_event(void *queue, void **event) {
+  (void)queue;
+  if (event)
+    *event = NULL;
+  return -1;
+}
+
+static int zv_input_queue_pre_dispatch(void *queue, void *event) {
+  (void)queue;
+  (void)event;
+  return 0;
+}
+
+static void zv_input_queue_finish(void *queue, void *event, int handled) {
+  (void)queue;
+  (void)event;
+  (void)handled;
+}
+
+static void *zv_configuration_new(void) { return &g_android_token; }
+static void zv_configuration_delete(void *configuration) {
+  (void)configuration;
+}
+static void zv_configuration_from_assets(void *configuration, void *assets) {
+  (void)configuration;
+  (void)assets;
+}
+
+static int zv_motion_zero_int(const void *event, ...) {
+  (void)event;
+  return 0;
+}
+
+static int64_t zv_motion_zero_time(const void *event, ...) {
+  (void)event;
+  return 0;
+}
+
+static float zv_motion_zero_float(const void *event, ...) {
+  (void)event;
+  return 0.0f;
 }
 
 static int *zv_get_h_errno(void) { return &h_errno; }
@@ -508,12 +614,47 @@ static void zv_cxa_begin_cleanup(void) {}
 static void zv_cxa_call_unexpected(void) {}
 static int zv_cxa_type_match(void) { return 0; }
 
+static char g_repeated_unity_line[1024];
+static unsigned g_repeated_unity_count;
+static uint32_t g_last_unity_line_ticks;
+
+static void zv_android_log_line(const char *tag, const char *line) {
+  const int repeated_collider_warning =
+      tag && strcmp(tag, "Unity") == 0 && line &&
+      strstr(line, "This collider has some illegal parameters.") != NULL;
+  if (!repeated_collider_warning) {
+    ab_log("[%s] %s", tag ? tag : "android", line ? line : "");
+    return;
+  }
+
+  /* The old Unity scene emits this warning once per render. Keep the first
+   * warning and a five-second count without turning the port log into a
+   * synchronous per-frame storage workload. */
+  {
+    uint32_t now = SDL_GetTicks();
+    if (g_repeated_unity_line[0] &&
+        strcmp(g_repeated_unity_line, line) == 0) {
+      g_repeated_unity_count++;
+      if (now - g_last_unity_line_ticks < 5000u)
+        return;
+      ab_log("[Unity] %s (repeated=%u)", line, g_repeated_unity_count);
+      g_repeated_unity_count = 0;
+      g_last_unity_line_ticks = now;
+      return;
+    }
+    snprintf(g_repeated_unity_line, sizeof(g_repeated_unity_line), "%s", line);
+    g_repeated_unity_count = 0;
+    g_last_unity_line_ticks = now;
+    ab_log("[Unity] %s", line);
+  }
+}
+
 static int zv_android_log_vprint(int priority, const char *tag,
                                  const char *format, va_list arguments) {
   char line[1024];
   (void)priority;
   vsnprintf(line, sizeof(line), format ? format : "", arguments);
-  ab_log("[%s] %s", tag ? tag : "android", line);
+  zv_android_log_line(tag, line);
   return 0;
 }
 
@@ -679,7 +820,7 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
       "atan2", "atan2f", "atanf", "atoi", "atol", "bind", "bsearch",
       "btowc", "calloc", "ceil", "ceilf", "chdir", "clearerr", "clock",
       "clock_getres", "clock_gettime", "close", "closedir", "connect",
-      "cos", "cosf", "cosh", "deflate", "deflateEnd", "deflateInit2_",
+      "cos", "cosf", "cosh", "crc32", "deflate", "deflateEnd", "deflateInit2_", "deflateReset",
       "div", "dup2", "execl", "execv", "execve",
       "exit", "exp", "exp2f", "expf", "fabsf", "fclose", "fcntl", "fdopen",
       "ferror", "fflush", "floor", "floorf", "fmod", "fmodf", "fopen",
@@ -687,13 +828,13 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
       "freeaddrinfo",
       "frexp", "fscanf", "fseek", "fstat", "ftell", "fwrite", "gai_strerror",
       "getaddrinfo", "getcwd", "getdtablesize", "getenv", "geteuid",
-      "getgrgid", "getgrnam", "gethostbyname", "gethostname", "getnameinfo",
+      "getgrgid", "getgrnam", "gethostbyaddr", "gethostbyname", "gethostname", "getnameinfo",
       "getpeername", "getpid", "getpriority", "getpwnam", "getpwuid",
       "getresuid", "getrusage", "getsockname", "getsockopt", "gettid",
       "getuid", "gmtime", "inet_addr", "inet_aton", "inet_ntoa", "inet_ntop",
       "inet_pton", "ioctl", "isalnum", "isalpha", "isatty", "isnan",
       "isspace", "isblank", "iswctype", "isxdigit", "kill", "ldexp", "listen", "localtime",
-      "inflate", "inflateEnd", "inflateInit2_",
+      "inflate", "inflateEnd", "inflateInit2_", "inflateInit_", "inflateReset",
       "log", "log10", "log10f", "logf", "longjmp", "lrand48", "lseek",
       "malloc", "memalign", "memchr", "memcmp", "memcpy", "memmem", "memmove",
       "memset", "mkdir", "madvise", "mmap", "mprotect", "mremap", "munmap",
@@ -744,7 +885,7 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
       "_Unwind_Resume", "_Unwind_Resume_or_Rethrow", "_Unwind_VRS_Get",
       "_Unwind_VRS_Set", NULL};
   static void *handles[8];
-  static nxloader_symbol symbols[384];
+  static nxloader_symbol symbols[512];
   static int initialized;
   nxloader_provider provider;
   size_t count = 0;
@@ -786,6 +927,10 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
   symbols[count++] =
       (nxloader_symbol){"__isfinitef", (uintptr_t)zv_isfinitef, 0};
   symbols[count++] =
+      (nxloader_symbol){"__fpclassifyf", (uintptr_t)zv_fpclassifyf, 0};
+  symbols[count++] =
+      (nxloader_symbol){"_ZSt7nothrow", (uintptr_t)&zv_st_nothrow, 0};
+  symbols[count++] =
       (nxloader_symbol){"__assert2", (uintptr_t)zv_assert2, 0};
   symbols[count++] =
       (nxloader_symbol){"__pthread_cleanup_push", (uintptr_t)zv_cleanup_push, 0};
@@ -797,6 +942,8 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
                                        (uintptr_t)zv_cxa_call_unexpected, 0};
   symbols[count++] =
       (nxloader_symbol){"__cxa_type_match", (uintptr_t)zv_cxa_type_match, 0};
+  symbols[count++] =
+      (nxloader_symbol){"__cxa_pure_virtual", (uintptr_t)zv_cxa_pure_virtual, 0};
   symbols[count++] =
       (nxloader_symbol){"__android_log_vprint", (uintptr_t)zv_android_log_vprint, 0};
   symbols[count++] = (nxloader_symbol){"environ", (uintptr_t)&environ, 0};
@@ -821,6 +968,78 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
       (nxloader_symbol){"ALooper_forThread", (uintptr_t)zv_android_token, 0};
   symbols[count++] =
       (nxloader_symbol){"ALooper_prepare", (uintptr_t)zv_android_token, 0};
+  symbols[count++] =
+      (nxloader_symbol){"ALooper_pollAll", (uintptr_t)zv_alooper_poll_all, 0};
+  symbols[count++] =
+      (nxloader_symbol){"ALooper_wake", (uintptr_t)zv_alooper_wake, 0};
+  symbols[count++] = (nxloader_symbol){"AInputQueue_attachLooper",
+                                       (uintptr_t)zv_input_queue_attach, 0};
+  symbols[count++] = (nxloader_symbol){"AInputQueue_detachLooper",
+                                       (uintptr_t)zv_input_queue_detach, 0};
+  symbols[count++] = (nxloader_symbol){"AInputQueue_getEvent",
+                                       (uintptr_t)zv_input_queue_get_event, 0};
+  symbols[count++] = (nxloader_symbol){"AInputQueue_preDispatchEvent",
+                                       (uintptr_t)zv_input_queue_pre_dispatch, 0};
+  symbols[count++] = (nxloader_symbol){"AInputQueue_finishEvent",
+                                       (uintptr_t)zv_input_queue_finish, 0};
+  symbols[count++] =
+      (nxloader_symbol){"AConfiguration_new", (uintptr_t)zv_configuration_new, 0};
+  symbols[count++] = (nxloader_symbol){"AConfiguration_delete",
+                                       (uintptr_t)zv_configuration_delete, 0};
+  symbols[count++] = (nxloader_symbol){"AConfiguration_fromAssetManager",
+                                       (uintptr_t)zv_configuration_from_assets, 0};
+  symbols[count++] = (nxloader_symbol){"AInputEvent_getSource",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getAction",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getDownTime",
+                                       (uintptr_t)zv_motion_zero_time, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getEdgeFlags",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getEventTime",
+                                       (uintptr_t)zv_motion_zero_time, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getFlags",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistoricalEventTime",
+                                       (uintptr_t)zv_motion_zero_time, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistoricalPressure",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistoricalSize",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistoricalX",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistoricalY",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getHistorySize",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getMetaState",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getOrientation",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getPointerCount",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getPointerId",
+                                       (uintptr_t)zv_motion_zero_int, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getPressure",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getSize",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getToolMajor",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getToolMinor",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getTouchMajor",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getTouchMinor",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getX",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getXPrecision",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getY",
+                                       (uintptr_t)zv_motion_zero_float, 0};
+  symbols[count++] = (nxloader_symbol){"AMotionEvent_getYPrecision",
+                                       (uintptr_t)zv_motion_zero_float, 0};
   symbols[count++] = (nxloader_symbol){"ANativeWindow_fromSurface",
                                        (uintptr_t)zv_window_from_surface, 0};
   symbols[count++] =
@@ -896,8 +1115,8 @@ static nxloader_result add_system_provider(nxloader_registry *registry) {
   }
 }
 
-static nxloader_result add_mono_trace_provider(nxloader_registry *registry) {
-  static nxloader_symbol symbols[6];
+static nxloader_result add_mono_compat_provider(nxloader_registry *registry) {
+  static nxloader_symbol symbols[2];
   static int initialized;
   static nxloader_provider provider;
   size_t count = 0;
@@ -908,50 +1127,26 @@ static nxloader_result add_mono_trace_provider(nxloader_registry *registry) {
   if (!initialized) {
     memset(&provider, 0, sizeof(provider));
     provider.struct_size = sizeof(provider);
-    provider.name = "zombieville-mono-trace";
+    provider.name = "zombieville-mono-compat";
     provider.priority = 85;
     initialized = 1;
   }
 
-  if (nxloader_module_find_export(g_mono_module, "mono_set_dirs", &address) ==
-      NXLOADER_OK) {
-    g_mono_set_dirs = (zv_mono_set_dirs_fn)address;
-    symbols[count++] = (nxloader_symbol){"mono_set_dirs",
-                                         (uintptr_t)zv_trace_mono_set_dirs, 0};
-  }
-  if (nxloader_module_find_export(g_mono_module, "mono_set_rootdir", &address) ==
-      NXLOADER_OK) {
-    g_mono_set_rootdir = (zv_mono_set_rootdir_fn)address;
-    symbols[count++] = (nxloader_symbol){"mono_set_rootdir",
-                                         (uintptr_t)zv_trace_mono_set_rootdir, 0};
-  }
-  if (nxloader_module_find_export(g_mono_module, "mono_set_assemblies_path",
-                                  &address) == NXLOADER_OK) {
-    g_mono_set_assemblies_path = (zv_mono_set_assemblies_path_fn)address;
-    symbols[count++] =
-        (nxloader_symbol){"mono_set_assemblies_path",
-                          (uintptr_t)zv_trace_mono_set_assemblies_path, 0};
-  }
-  if (nxloader_module_find_export(g_mono_module, "mono_jit_init_version",
-                                  &address) == NXLOADER_OK) {
-    g_mono_jit_init_version = (zv_mono_jit_init_version_fn)address;
-    symbols[count++] =
-        (nxloader_symbol){"mono_jit_init_version",
-                          (uintptr_t)zv_trace_mono_jit_init_version, 0};
-  }
-  if (nxloader_module_find_export(g_mono_module,
-                                  "mono_register_bundled_assemblies",
-                                  &address) == NXLOADER_OK) {
-    g_mono_register_bundled = (zv_mono_register_bundled_fn)address;
-    symbols[count++] = (nxloader_symbol){
-        "mono_register_bundled_assemblies",
-        (uintptr_t)zv_trace_mono_register_bundled, 0};
-  }
   if (nxloader_module_find_export(g_mono_module, "mono_file_map_override",
                                   &address) == NXLOADER_OK) {
     g_mono_file_map_override = (zv_mono_file_map_override_fn)address;
     symbols[count++] = (nxloader_symbol){
-        "mono_file_map_override", (uintptr_t)zv_trace_mono_file_map_override, 0};
+        "mono_file_map_override", (uintptr_t)zv_mono_file_map_override_bridge,
+        0};
+  }
+  if (nxloader_module_find_export(
+          g_mono_module, "mono_image_open_from_data_with_name", &address) ==
+      NXLOADER_OK) {
+    g_mono_image_open = (zv_mono_image_open_fn)address;
+    symbols[count++] = (nxloader_symbol){
+        "mono_image_open_from_data_with_name",
+        (uintptr_t)zv_mono_image_open_compat,
+        0};
   }
   if (!count)
     return NXLOADER_EUNSUPPORTED;
@@ -1129,7 +1324,7 @@ int main(int argc, char **argv) {
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-  window = SDL_CreateWindow("Zombieville 2", SDL_WINDOWPOS_UNDEFINED,
+  window = SDL_CreateWindow("Zombieville USA", SDL_WINDOWPOS_UNDEFINED,
                             SDL_WINDOWPOS_UNDEFINED, width, height,
                             SDL_WINDOW_OPENGL);
   if (!window) {
@@ -1185,8 +1380,8 @@ int main(int argc, char **argv) {
   ab_log("[probe] add stdio provider: %s", nxloader_result_string(result));
   result = ab_add_gl_provider(registry);
   ab_log("[probe] add GLES provider: %s", nxloader_result_string(result));
-  result = add_mono_trace_provider(registry);
-  ab_log("[probe] add Mono trace provider: %s",
+  result = add_mono_compat_provider(registry);
+  ab_log("[probe] add Mono compatibility provider: %s",
          nxloader_result_string(result));
   result = nxloader_registry_add_module(registry, main_module, "libmain.so",
                                         100, NULL);
@@ -1266,17 +1461,28 @@ int main(int argc, char **argv) {
     void *unity_object = ab_jni_new_object("com/unity3d/player/UnityPlayer");
     void *activity = ab_jni_new_object("android/app/Activity");
     void *surface = ab_jni_new_object("android/view/Surface");
+    const char *native_file_path = ab_apk_path();
+    void *apk_path_string = ab_jni_new_string(native_file_path);
     typedef void (*InitJniFn)(void *, void *, void *);
-    typedef void (*RecreateFn)(void *, void *, int32_t, void *);
+    typedef void (*StringFn)(void *, void *, void *);
+    typedef void (*IntFn)(void *, void *, int32_t);
+    typedef void (*RecreateFn)(void *, void *, void *);
+    typedef void (*ResizeFn)(void *, void *, int32_t, int32_t, int32_t, int32_t);
     typedef void (*FocusFn)(void *, void *, uint8_t);
     typedef void (*VoidFn)(void *, void *);
     typedef uint8_t (*BoolFn)(void *, void *);
     zv_input_inject_fn inject = (zv_input_inject_fn)ab_jni_native(
         "com/unity3d/player/UnityPlayer", "nativeInjectEvent");
+    StringFn native_file = (StringFn)ab_jni_native(
+        "com/unity3d/player/UnityPlayer", "nativeFile");
     InitJniFn init_jni = (InitJniFn)ab_jni_native(
         "com/unity3d/player/UnityPlayer", "initJni");
+    IntFn set_default_display = (IntFn)ab_jni_native(
+        "com/unity3d/player/UnityPlayer", "nativeSetDefaultDisplay");
     RecreateFn recreate = (RecreateFn)ab_jni_native(
         "com/unity3d/player/UnityPlayer", "nativeRecreateGfxState");
+    ResizeFn resize = (ResizeFn)ab_jni_native(
+        "com/unity3d/player/UnityPlayer", "nativeResize");
     FocusFn focus = (FocusFn)ab_jni_native(
         "com/unity3d/player/UnityPlayer", "nativeFocusChanged");
     VoidFn resume = (VoidFn)ab_jni_native("com/unity3d/player/UnityPlayer",
@@ -1286,34 +1492,62 @@ int main(int argc, char **argv) {
     VoidFn pause = (VoidFn)ab_jni_native("com/unity3d/player/UnityPlayer",
                                          "nativePause");
     int max_seconds = ab_env_int("ZV_MAX_SECONDS", 0);
+    int perf_trace = ab_env_int("ZV_PERF_TRACE", 0) != 0;
     Uint32 started = SDL_GetTicks();
 
     if (!init_jni || !recreate || !focus || !resume || !render) {
       ab_log("[unity] nativo obrigatorio ausente");
       return 6;
     }
+    if (native_file) {
+      ab_log("[unity] nativeFile %s", native_file_path);
+      native_file(ab_jni_env(), unity_object, apk_path_string);
+    }
     ab_log("[unity] initJni");
     init_jni(ab_jni_env(), unity_object, activity);
+    if (set_default_display) {
+      ab_log("[unity] nativeSetDefaultDisplay 0");
+      set_default_display(ab_jni_env(), unity_object, 0);
+    }
     ab_log("[unity] nativeRecreateGfxState");
-    recreate(ab_jni_env(), unity_object, 0, surface);
+    recreate(ab_jni_env(), unity_object, surface);
+    if (resize) {
+      ab_log("[unity] nativeResize 0,0 %dx%d", width, height);
+      resize(ab_jni_env(), unity_object, 0, 0, width, height);
+    }
     focus(ab_jni_env(), unity_object, 1);
     resume(ab_jni_env(), unity_object);
     zv_input_set_display_size(width, height);
+    zv_input_set_touch_rotation(ab_env_int("ZV_TOUCH_ROTATION", 0));
     zv_input_init();
     ab_log("[unity] render loop iniciado");
     unsigned frame = 0;
+    Uint32 previous_frame_start = 0;
     for (;;) {
+      Uint32 frame_start = SDL_GetTicks();
+      Uint32 input_start = frame_start;
       if (zv_input_pump(ab_jni_env(), unity_object, inject))
         max_seconds = 1;
+      if (perf_trace && SDL_GetTicks() - input_start >= 25u)
+        ab_log("[perf] input frame=%u duration_ms=%u", frame,
+               SDL_GetTicks() - input_start);
+      if (perf_trace && previous_frame_start != 0 &&
+          frame_start - previous_frame_start >= 25u)
+        ab_log("[perf] frame=%u interval_ms=%u", frame,
+               frame_start - previous_frame_start);
       if (frame < 4 || (frame % 120u) == 0)
         ab_log("[unity] nativeRender frame=%u begin", frame);
       if (!render(ab_jni_env(), unity_object)) {
         ab_log("[unity] nativeRender pediu encerramento");
         break;
       }
+      if (perf_trace && SDL_GetTicks() - frame_start >= 25u)
+        ab_log("[perf] render frame=%u duration_ms=%u", frame,
+               SDL_GetTicks() - frame_start);
       if (frame < 4 || (frame % 120u) == 0)
         ab_log("[unity] nativeRender frame=%u return", frame);
       frame++;
+      previous_frame_start = frame_start;
       if (max_seconds > 0 &&
           SDL_GetTicks() - started >= (Uint32)max_seconds * 1000u)
         break;

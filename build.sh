@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the ARMv7 softfp Unity bridge used by the Zombieville 2 PortMaster port.
+# Build the ARMv7 softfp Unity bridge used by the Zombieville USA PortMaster port.
 set -euo pipefail
 
 PORT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
@@ -16,12 +16,12 @@ fi
 
 CC=${ARMHF_CC:-arm-linux-gnueabihf-gcc}
 command -v "$CC" >/dev/null 2>&1 || {
-  printf 'zombieville2 build error: ARMHF compiler not found: %s\n' "$CC" >&2
+  printf 'zombievilleusa build error: ARMHF compiler not found: %s\n' "$CC" >&2
   exit 1
 }
 
 ROOT=${ZV_ROOT:-$PORT_DIR}
-OUTPUT=${ZV_OUTPUT:-$ROOT/zombieville2}
+OUTPUT=${ZV_OUTPUT:-$ROOT/zombievilleusa}
 export LC_ALL=C
 export TZ=UTC
 
@@ -94,6 +94,6 @@ CFLAGS=(
   -Wl,-z,noexecstack
 
 chmod 0755 "$OUTPUT"
-printf 'ZOMBIEVILLE2 BUILD OK: %s\n' "$OUTPUT"
+printf 'ZOMBIEVILLEUSA BUILD OK: %s\n' "$OUTPUT"
 file "$OUTPUT"
 sha256sum "$OUTPUT"

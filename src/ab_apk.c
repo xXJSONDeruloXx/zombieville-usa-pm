@@ -1,8 +1,11 @@
 /* ab_apk.c — APK index and asset extraction for the Zombieville Unity port.
  *
- * The APK stays the source of truth for the native libraries and managed
- * assemblies. Unity's older filesystem paths still need ordinary files, so
- * the assets tree is materialized once beside the launcher on first boot.
+ * The APK stays the source of truth for the native libraries and game assets.
+ * Unity's older filesystem paths still need ordinary files, so the assets
+ * tree is materialized once beside the launcher on first boot. The owner APK's
+ * old managed menu script also needs the checked-in compatibility assembly;
+ * that override is copied after extraction and is kept separate from owner
+ * data.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -415,11 +418,65 @@ static int write_split_asset(const char *root, const char *name) {
   return 0;
 }
 
+static int copy_managed_override(const char *root) {
+  char source[2048];
+  char target[2048];
+  unsigned char buffer[65536];
+  ssize_t count;
+  int source_fd;
+  int target_fd;
+
+  if (!root ||
+      snprintf(source, sizeof(source), "%s/managed/Assembly-UnityScript.dll",
+               root) >= (int)sizeof(source) ||
+      snprintf(target, sizeof(target),
+               "%s/assets/bin/Data/Managed/Assembly-UnityScript.dll", root) >=
+          (int)sizeof(target))
+    return -1;
+
+  source_fd = open(source, O_RDONLY);
+  if (source_fd < 0) {
+    if (errno == ENOENT)
+      return 0;
+    ab_log("[apk] managed compatibility assembly open failed: %s", source);
+    return -1;
+  }
+  if (make_parent_dirs(target) != 0) {
+    close(source_fd);
+    return -1;
+  }
+  target_fd = open(target, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (target_fd < 0) {
+    close(source_fd);
+    ab_log("[apk] managed compatibility assembly create failed: %s", target);
+    return -1;
+  }
+  while ((count = read(source_fd, buffer, sizeof(buffer))) > 0) {
+    ssize_t written = 0;
+    while (written < count) {
+      ssize_t result = write(target_fd, buffer + written,
+                             (size_t)(count - written));
+      if (result <= 0) {
+        close(source_fd);
+        close(target_fd);
+        return -1;
+      }
+      written += result;
+    }
+  }
+  close(source_fd);
+  close(target_fd);
+  if (count < 0)
+    return -1;
+  ab_log("[apk] managed compatibility assembly installed");
+  return 0;
+}
+
 int ab_apk_extract_assets(const char *root) {
   char marker[2048];
   struct stat st;
   int marker_fd;
-  if (!root || snprintf(marker, sizeof(marker), "%s/assets/.zombieville-assets",
+  if (!root || snprintf(marker, sizeof(marker), "%s/assets/.zombievilleusa-assets",
                         root) >= (int)sizeof(marker))
     return -1;
   if (stat(marker, &st) == 0) {
@@ -432,7 +489,7 @@ int ab_apk_extract_assets(const char *root) {
         return -1;
       }
     }
-    return 0;
+    return copy_managed_override(root);
   }
   ab_log("[apk] extracting assets beside the port");
   for (size_t index = 0; index < g_entry_count; index++) {
@@ -448,6 +505,8 @@ int ab_apk_extract_assets(const char *root) {
       return -1;
     }
   }
+  if (copy_managed_override(root) != 0)
+    return -1;
   marker_fd = open(marker, O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (marker_fd < 0 || write(marker_fd, "1\n", 2) != 2) {
     if (marker_fd >= 0)

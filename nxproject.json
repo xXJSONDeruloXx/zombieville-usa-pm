@@ -4,7 +4,7 @@
   },
   "documentation": {
     "proven_support": [
-      "qemu-arm Unity bring-up through frame 120"
+      "qemu-arm gameplay frame with HUD, player, enemies, and controls"
     ],
     "status": "development"
   },
@@ -17,10 +17,10 @@
     "architecture": "armv7",
     "argument_mode": "game-dir-and-passthrough",
     "enabled_quirks": [],
-    "executable": "zombieville2",
+    "executable": "zombievilleusa",
     "home_mode": "preserve",
-    "id": "zombieville2",
-    "launcher_name": "Zombieville 2.sh",
+    "id": "zombievilleusa",
+    "launcher_name": "Zombieville USA.sh",
     "nxextract": {
       "mode": "yes",
       "version": "1.2.10"
@@ -38,13 +38,13 @@
       "input.controller-mapping"
     ],
     "required_files": [
-      "zombieville2",
+      "zombievilleusa",
       "nxsplash-nextos",
       "game.apk"
     ],
     "runtime_report": "log-and-logo",
     "schema_version": 2,
-    "title": "Zombieville 2",
+    "title": "Zombieville USA",
     "language": {
       "default": "en",
       "supported": [

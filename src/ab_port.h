@@ -1,4 +1,4 @@
-/* ab_port.h — internal contract for the Zombieville 2 Unity bridge.
+/* ab_port.h — internal contract for the Zombieville USA Unity bridge.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */

@@ -47,6 +47,7 @@
 #include <sys/utsname.h>
 #include <sys/time.h>
 #include <sys/ioctl.h>
+#include <sys/inotify.h>
 #include <sched.h>
 #include <signal.h>
 #include <arpa/inet.h>
@@ -362,14 +363,6 @@ static int ab_sigaction(int signum, const void *act, void *old) {
   struct sigaction *host_old_ptr = guest_old ? &host_old : NULL;
   int result;
 
-  if (ab_env_int("ZV_SIGNAL_TRACE", 0)) {
-    const uint32_t *words = act;
-    ab_log("[signal] sigaction mode=%s signum=%d act=%p words=%08x,%08x,%08x,%08x",
-           ab_signal_bridge_enabled() ? "direct" : "stub", signum, act,
-           words ? words[0] : 0, words ? words[1] : 0,
-           words ? words[2] : 0, words ? words[3] : 0);
-  }
-
   if (!ab_signal_bridge_enabled()) {
     /* qemu-user cannot execute an ARM guest handler installed into the host
      * signal table.  Keep the process alive for loader tests; native ARM uses
@@ -611,6 +604,72 @@ static int ab_cxa_atexit(void (*fn)(void *), void *arg, void *handle) {
 }
 static void ab_cxa_finalize(void *handle) { (void)handle; }
 
+/* Unity 4.7's ARM runtime uses the Itanium C++ ABI guard byte for function
+ * local statics.  Android's libc++ supplies these entry points; keep the
+ * first byte in the same states (uninitialized, initializing, initialized)
+ * so old libunity can run its one-time initialization safely. */
+static int ab_cxa_guard_acquire(uint64_t *guard) {
+  unsigned char *state;
+  unsigned char expected;
+
+  if (!guard)
+    return 1;
+  state = (unsigned char *)guard;
+  for (;;) {
+    if (__atomic_load_n(state, __ATOMIC_ACQUIRE) & 1)
+      return 0;
+    expected = 0;
+    if (__atomic_compare_exchange_n(state, &expected, 2, 0, __ATOMIC_ACQUIRE,
+                                    __ATOMIC_RELAXED))
+      return 1;
+    while (__atomic_load_n(state, __ATOMIC_ACQUIRE) == 2) {
+      sched_yield();
+    }
+  }
+}
+
+static void ab_cxa_guard_release(uint64_t *guard) {
+  if (guard)
+    __atomic_store_n((unsigned char *)guard, 1, __ATOMIC_RELEASE);
+}
+
+static void ab_cxa_guard_abort(uint64_t *guard) {
+  if (guard)
+    __atomic_store_n((unsigned char *)guard, 0, __ATOMIC_RELEASE);
+}
+
+/* libmono calls the ARM syscall ABI directly for its file watcher.  Passing
+ * that number to the host syscall(2) would interpret ARM numbers as x86-64
+ * numbers, so translate the calls at the ABI boundary. */
+static long ab_syscall(unsigned long number, ...) {
+  va_list ap;
+  unsigned long arg0;
+  unsigned long arg1;
+  unsigned long arg2;
+
+  va_start(ap, number);
+  switch (number) {
+  case 316: /* __NR_inotify_init */
+    va_end(ap);
+    return inotify_init();
+  case 317: /* __NR_inotify_add_watch */
+    arg0 = va_arg(ap, unsigned long);
+    arg1 = va_arg(ap, unsigned long);
+    arg2 = va_arg(ap, unsigned long);
+    va_end(ap);
+    return inotify_add_watch((int)arg0, (const char *)arg1, (uint32_t)arg2);
+  case 318: /* __NR_inotify_rm_watch */
+    arg0 = va_arg(ap, unsigned long);
+    arg1 = va_arg(ap, unsigned long);
+    va_end(ap);
+    return inotify_rm_watch((int)arg0, (int)arg1);
+  default:
+    va_end(ap);
+    errno = ENOSYS;
+    return -1;
+  }
+}
+
 static void *ab_dlopen(const char *name, int flags) {
   void *handle = ab_guest_dlopen(name, flags);
   if (!handle)
@@ -820,8 +879,6 @@ static void *ab_malloc(size_t size) {
   if (pointer && !guest_alloc_record(pointer, mapping, mapping_size, size)) {
     pointer = NULL;
   }
-  if (ab_env_int("ZV_ALLOC_TRACE", 0))
-    ab_log("[bionic] malloc(%zu) -> %p", size, pointer);
   return pointer;
 }
 
@@ -830,8 +887,6 @@ static void *ab_calloc(size_t count, size_t size) {
   void *pointer = ab_malloc(total);
   if (pointer)
     memset(pointer, 0, total ? total : 1);
-  if (ab_env_int("ZV_ALLOC_TRACE", 0))
-    ab_log("[bionic] calloc(%zu,%zu) -> %p", count, size, pointer);
   return pointer;
 }
 
@@ -862,8 +917,6 @@ static void *ab_realloc(void *pointer, size_t size) {
     (void)old;
     return NULL;
   }
-  if (ab_env_int("ZV_ALLOC_TRACE", 0))
-    ab_log("[bionic] realloc(%p,%zu) -> %p", pointer, size, result);
   return result;
 }
 
@@ -874,8 +927,6 @@ static void *ab_memalign(size_t alignment, size_t size) {
   if (pointer && !guest_alloc_record(pointer, mapping, mapping_size, size)) {
     pointer = NULL;
   }
-  if (ab_env_int("ZV_ALLOC_TRACE", 0))
-    ab_log("[bionic] memalign(%zu,%zu) -> %p", alignment, size, pointer);
   return pointer;
 }
 
@@ -884,8 +935,6 @@ static char *ab_strdup(const char *text) {
   char *pointer = ab_malloc(size);
   if (pointer)
     memcpy(pointer, text ? text : "", size);
-  if (ab_env_int("ZV_ALLOC_TRACE", 0))
-    ab_log("[bionic] strdup(%p) -> %p", text, pointer);
   return pointer;
 }
 
@@ -1097,6 +1146,9 @@ nxloader_result ab_add_bionic_provider(nxloader_registry *registry) {
   ADD_DIRECT(connect);
   ADD("__cxa_atexit", ab_cxa_atexit);
   ADD("__cxa_finalize", ab_cxa_finalize);
+  ADD("__cxa_guard_acquire", ab_cxa_guard_acquire);
+  ADD("__cxa_guard_release", ab_cxa_guard_release);
+  ADD("__cxa_guard_abort", ab_cxa_guard_abort);
   ADD_DIRECT(difftime);
   ADD_DIRECT(dup);
   ADD_DIRECT(fcntl);
@@ -1210,7 +1262,7 @@ nxloader_result ab_add_bionic_provider(nxloader_registry *registry) {
   ADD_DIRECT(strtoul);
   ADD_DIRECT(strtoull);
   ADD_DIRECT(strxfrm);
-  ADD_DIRECT(syscall);
+  ADD("syscall", ab_syscall);
   ADD_DIRECT(time);
   ADD_DIRECT(tolower);
   ADD_DIRECT(towlower);
@@ -1240,7 +1292,7 @@ nxloader_result ab_add_bionic_provider(nxloader_registry *registry) {
 
   memset(&provider, 0, sizeof(provider));
   provider.struct_size = sizeof(provider);
-  provider.name = "zombieville2-bionic";
+  provider.name = "zombievilleusa-bionic";
   provider.symbols = symbols;
   provider.symbol_count = count;
   provider.priority = 10;

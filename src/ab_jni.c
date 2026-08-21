@@ -1,4 +1,4 @@
-/* ab_jni.c — JNIEnv/JavaVM falsos para o Unity Android do Zombieville 2.
+/* ab_jni.c — JNIEnv/JavaVM falsos para o Unity Android do Zombieville USA.
  *
  * A ponte deste jogo preserva as chamadas Android que o Unity Mono do APK
  * faz. O restante do SDK é neutralizado para que o fluxo offline continue.
@@ -485,12 +485,11 @@ static const char *g_unhandled[UNHANDLED_MAX];
 static int g_unhandled_count;
 
 static void log_unhandled(const AbMember *member) {
-  jni_lock();
   if (!member_id_valid(member)) {
     ab_log("[jni] SEM HANDLER invalid method=%p", (const void *)member);
-    jni_unlock();
     return;
   }
+  jni_lock();
   for (int i = 0; i < g_unhandled_count; i++)
     if (g_unhandled[i] == member->key)
       goto out;
@@ -674,6 +673,23 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
   memset(&r, 0, sizeof(r));
   r.handled = 1;
 
+  /* UnityPlayer.triggerResizeCall is a Java helper, not a no-op: the exact
+   * APK invokes nativeResize(width, height, width, height) here after its
+   * first splash frame.  Reproduce that bridge so the next render sees the
+   * initialized framebuffer dimensions. */
+  if (is(member, "com/unity3d/player/UnityPlayer::triggerResizeCall")) {
+    typedef void (*ResizeFn)(void *, void *, int32_t, int32_t, int32_t, int32_t);
+    ResizeFn resize = (ResizeFn)ab_jni_native(
+        "com/unity3d/player/UnityPlayer", "nativeResize");
+    if (resize) {
+      int width = display_width();
+      int height = display_height();
+      ab_log("[jni] triggerResizeCall -> nativeResize %dx%d", width, height);
+      resize(ab_jni_env(), g_dispatch_target, width, height, width, height);
+    }
+    return r;
+  }
+
   /* ---------- Unity's asynchronous Android scheduler ---------- */
   if (g_choreo_enabled && is(member, "android/os/HandlerThread::<init>")) {
     AbObj *self = g_dispatch_target;
@@ -751,6 +767,11 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
     return r;
   }
 
+  /* JNI NewObject allocates the instance before invoking its constructor;
+   * constructors without port-specific state are still successful no-ops. */
+  if (strcmp(member->name, "<init>") == 0)
+    return r;
+
   /* ---------- com/rovio/fusion/Globals ---------- */
   if (is(member, "com/rovio/fusion/Globals::getActivity")) {
     r.object = new_object("com/rovio/fusion/App");
@@ -816,7 +837,7 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
     return r;
   }
   if (is(member, "com/rovio/fusion/DeviceIDCreator::getUniqueId")) {
-    r.object = new_string("nextos-zombieville2-0001");
+    r.object = new_string("nextos-zombievilleusa-0001");
     return r;
   }
 
@@ -1164,6 +1185,10 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
     r.j = 6; /* manifest: SENSOR_LANDSCAPE */
     return r;
   }
+  if (is(member, "android/app/Activity::setRequestedOrientation")) {
+    (void)va_arg(ap, jint);
+    return r;
+  }
   if (is(member, "android/app/Activity::getPreferences")) {
     (void)va_arg(ap, jint);
     r.object = persistent_object("android/content/SharedPreferences",
@@ -1178,7 +1203,7 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
   if (is(member, "android/app/Activity::getPackageName") ||
       is(member, "com/rovio/fusion/App::getPackageName") ||
       is(member, "android/content/Context::getPackageName")) {
-    r.object = new_string("com.MikaMobile.Zombieville2");
+    r.object = new_string("com.MikaMobile.ZombievilleUSA");
     return r;
   }
   if (is(member, "android/content/Context::getSystemService")) {
@@ -1416,7 +1441,7 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
     return r;
   }
   if (is(member, "com/rovio/rcs/core/Utils::getAndroidId")) {
-    r.object = new_string("nextoszombieville2");
+    r.object = new_string("nextoszombievilleusa");
     return r;
   }
   if (is(member, "com/rovio/rcs/core/Utils::networkType")) {
@@ -1428,7 +1453,7 @@ static AbResult dispatch(const AbMember *member, va_list ap) {
     return r;
   }
   if (is(member, "com/rovio/rcs/core/Utils::userAgentString")) {
-    r.object = new_string("Zombieville2/1.6.1 (NextOS)");
+    r.object = new_string("ZombievilleUSA/1.1 (NextOS)");
     return r;
   }
   if (is(member, "com/rovio/rcs/core/Utils::advertisingTrackingEnabled") ||
@@ -1582,10 +1607,12 @@ static AbResult call_member(void *method_id, va_list ap) {
     ab_log("[jni] call %s %s", member->key, member->sig);
   r = dispatch(member, ap);
   if (!r.handled) {
-    log_unhandled(member);
     r.j = 0;
     r.d = 0.0;
     r.object = NULL;
+    jni_unlock();
+    log_unhandled(member);
+    return r;
   }
   jni_unlock();
   return r;
@@ -1668,26 +1695,34 @@ static void *SF jni_GetStaticFieldID(void *env, void *cls, const char *name,
 
 static void *SF jni_NewObject(void *env, void *cls, void *mid, ...) {
   va_list ap;
-  void *result;
+  void *object;
+  void *previous_target;
   (void)env;
-  (void)cls;
+  object = new_object(obj_class(cls));
+  previous_target = g_dispatch_target;
+  g_dispatch_target = object;
   va_start(ap, mid);
-  result = call_object(mid, ap);
+  call_member(mid, ap);
   va_end(ap);
-  return result;
+  g_dispatch_target = previous_target;
+  return object;
 }
 static void *SF jni_NewObjectV(void *env, void *cls, void *mid, va_list ap) {
+  void *object;
+  void *previous_target;
   (void)env;
-  (void)cls;
-  return call_object(mid, ap);
+  object = new_object(obj_class(cls));
+  previous_target = g_dispatch_target;
+  g_dispatch_target = object;
+  call_member(mid, ap);
+  g_dispatch_target = previous_target;
+  return object;
 }
 static void *SF jni_NewObjectA(void *env, void *cls, void *mid, void *args) {
-  AbMember *member = member_id_valid(mid) ? mid : NULL;
   (void)env;
-  (void)cls;
+  (void)mid;
   (void)args;
-  log_unhandled(member);
-  return neutral_object(member ? member->sig : "()Ljava/lang/Object;");
+  return new_object(obj_class(cls));
 }
 static void *SF jni_AllocObject(void *env, void *cls) {
   (void)env;
@@ -1844,6 +1879,8 @@ static void *SF jni_GetObjectField(void *env, void *object, void *fid) {
   (void)object;
   if (!member)
     return new_string("");
+  if (is(member, "com/unity3d/player/UnityPlayer::currentActivity"))
+    return g_activity;
   if (is(member, "android/os/Build::MANUFACTURER"))
     return new_string("NextOS");
   if (is(member, "android/os/Build::MODEL"))
@@ -2690,6 +2727,8 @@ void *ab_jni_key_event(int action, int keycode, int scancode) {
   event->payload.scancode = scancode;
   event->payload.event_time = now;
   event->payload.down_time = g_key_down_time[keycode];
+  if (action == 1)
+    g_key_down_time[keycode] = 0;
   return &event->object;
 }
 

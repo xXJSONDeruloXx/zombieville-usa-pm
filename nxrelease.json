@@ -60,23 +60,23 @@
     {
       "kind": "launcher",
       "mode": "0755",
-      "sha256": "263689cf98d62f554ccea0aba4836cc530befcb3e9df6ccd157efe7472202e50",
-      "source": "Zombieville 2.sh",
-      "target": "Zombieville 2.sh"
+      "sha256": "4e12b11dd7f785f7d97a5e112df72f674c29a671296aafce9d6c2ab08cbb3933",
+      "source": "Zombieville USA.sh",
+      "target": "Zombieville USA.sh"
     },
     {
       "kind": "nxbootstrap-config",
       "mode": "0644",
-      "sha256": "c649e5f6a4207be0cced8cf5ff91be8645cc71a4d3995a3b98fcb9532398b9ed",
+      "sha256": "da5d1d15b8f99d2169b5aecb6a38d7e29933f630dbb7678ed45bbfa9366d31f6",
       "source": "nxport.json",
-      "target": "zombieville2/nxport.json"
+      "target": "zombievilleusa/nxport.json"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "26d6b7d55e325e3a749a07d787da120afa0a22277216c17cb8f6e824a235f8a6",
+      "sha256": "20dd3f0293625ba4be1d52469e700f1deb6f1edad0f1ef731614704a91fbdbe9",
       "source": "nxproject.json",
-      "target": "zombieville2/nxproject.json"
+      "target": "zombievilleusa/nxproject.json"
     },
     {
       "architecture": "armv7",
@@ -95,45 +95,51 @@
         "libz.so.1"
       ],
       "provenance": "port build script; framework pinned by FRAMEWORK-PIN.json",
-      "sha256": "cb6e2b5f3955df2766c812626c6538fd059e21122da5f0ab8bbfcdfee72c80d4",
+      "sha256": "afb60283e25b17ce0ec122adf692973d2dabd7b5b52e7b5964e0a587078716a9",
       "soname": null,
-      "source": "zombieville2",
-      "target": "zombieville2/zombieville2"
+      "source": "zombievilleusa",
+      "target": "zombievilleusa/zombievilleusa"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "d85bfc07230810dc408fdf8071c1ae0777784f1f0c0818592e533ca26fb719fe",
+      "sha256": "36767d8ed3efd2171827ae47d44055bf8b53f4c09d35cdc88e2d6b8d718e0a43",
       "source": "README.md",
-      "target": "zombieville2/README.md"
+      "target": "zombievilleusa/README.md"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "ef8b254cf3f9d2a93d22b3cca9318d36fbc26d775477de34616e4fd1fd749fec",
+      "source": "port-env.sh",
+      "target": "zombievilleusa/port-env.sh"
+    },
+    {
+      "kind": "payload",
+      "mode": "0644",
+      "sha256": "23e3a11bad7b92297074c4fcd2b68602a3f641eb977fb5594e4797b6e45596d7",
       "source": "INSTALLATION.md",
-      "target": "zombieville2/INSTALLATION.md"
+      "target": "zombievilleusa/INSTALLATION.md"
     },
     {
       "kind": "license-notice",
       "mode": "0644",
       "sha256": "c7c096bdd57656f215d52488d113006e308d60fbe3345e362a4ae948e30fe526",
       "source": "LICENSE",
-      "target": "zombieville2/LICENSE"
+      "target": "zombievilleusa/LICENSE"
     },
     {
       "kind": "portmaster-metadata",
       "mode": "0644",
-      "sha256": "fd44166e041b10b9763c418afaf54798de82a5b82aa806418841ce9cb4b2f4d4",
+      "sha256": "db98938f1f6900eece4683422836e3b0bc28890fa85745ce48689ad6e33aa887",
       "source": "port.json",
-      "target": "zombieville2/port.json"
+      "target": "zombievilleusa/port.json"
     },
     {
       "kind": "portmaster-metadata",
       "mode": "0644",
-      "sha256": "2598d252deb28c4c47e2c1c6dc993bd24a54b93d031d62c6d75ba14a2a695553",
+      "sha256": "50a49df9abb2d34f000daaab42ad1ea6b0a46c49f554d26067dae6c2c2876aa1",
       "source": "gameinfo.xml",
-      "target": "zombieville2/gameinfo.xml"
+      "target": "zombievilleusa/gameinfo.xml"
     },
     {
       "architecture": "armv7",
@@ -148,77 +154,77 @@
       "sha256": "88a2b39be45826348375f966af536e976b37eefd18a88c8fcff75f6fd08015d8",
       "soname": null,
       "source": "nxsplash-nextos",
-      "target": "zombieville2/nxsplash-nextos"
+      "target": "zombievilleusa/nxsplash-nextos"
     },
     {
       "kind": "license-notice",
       "mode": "0644",
-      "sha256": "17f57101f22714d1f156b910601f9dad27ab6b3edf366e63e61b67313d76bea9",
+      "sha256": "5704b4f1b528997859005cc5c438cce83104a859ec99f474b894130639777e68",
       "source": "NOTICE.md",
-      "target": "zombieville2/NOTICE.md"
+      "target": "zombievilleusa/NOTICE.md"
     },
     {
       "kind": "payload",
       "mode": "0644",
       "sha256": "c863e718d44489bb4dd81d2265663534c29c98010b0cf597346e8b3cd2bbfccf",
       "source": "version.txt",
-      "target": "zombieville2/version.txt"
+      "target": "zombievilleusa/version.txt"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "e953aae6fa84c6d05d731080cee2d638fdb34a44558c72410fb35cecca8cf9da",
+      "sha256": "9b4102ce2c110cc17ef7a262b83fc670b3478155962d33204e0e1d6666595f45",
       "source": "gamedata-template/README.txt",
-      "target": "zombieville2/gamedata/README.txt"
+      "target": "zombievilleusa/gamedata/README.txt"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "f591c6a3b11c4f0dcb6777dabb5a1e6d1e802a06220bbd570f43a5a98658dd0c",
+      "sha256": "37b94e007533db7928fd90b0d6cfc85824a3a5c71b1ed24038c353e6462f0f60",
       "source": "FRAMEWORK-PIN.json",
-      "target": "zombieville2/FRAMEWORK-PIN.json"
+      "target": "zombievilleusa/FRAMEWORK-PIN.json"
     },
     {
       "kind": "payload",
       "mode": "0644",
-      "sha256": "fd2ac7189aea619cd2144470ee58844f5d3e162fe02891bf7cb7a2b5993f9987",
+      "sha256": "7f8e0c0685f34dfa9ab9e76f458c039db070d316b0fc1d2572bf1f0062f97be5",
       "source": "adapter/adapter-contract.json",
-      "target": "zombieville2/adapter/adapter-contract.json"
+      "target": "zombievilleusa/adapter/adapter-contract.json"
     },
     {
       "kind": "license-notice",
       "mode": "0644",
       "sha256": "74d7d9d40e27fbfe23cb462f9608fa07cbe53ffb0b88a0da9e85dda240c2c788",
       "source": "licenses/NXExtract-MIT.txt",
-      "target": "zombieville2/licenses/NXExtract-MIT.txt"
+      "target": "zombievilleusa/licenses/NXExtract-MIT.txt"
     },
     {
       "kind": "nxextract-recipe",
       "mode": "0644",
-      "sha256": "5d294fd90fa0d2d1dcfc91b274a0b8cf3424cfc8f99ad50693a6ad876a68af54",
+      "sha256": "32b2b74f2f013248cbab070981d8f550639d33a103d951da8c67543ab2137091",
       "source": "extractor.json",
-      "target": "zombieville2/extractor.json"
+      "target": "zombievilleusa/extractor.json"
     },
     {
       "kind": "nxextract",
       "mode": "0644",
       "sha256": "b1b46ecdf1336b1412d7d3a3d291220aca4834a47730a5545afb382dae6036b5",
       "source": "nxextract/nxextract.py",
-      "target": "zombieville2/nxextract/nxextract.py"
+      "target": "zombievilleusa/nxextract/nxextract.py"
     },
     {
       "kind": "nxextract-runner",
       "mode": "0644",
       "sha256": "b2790cb26d3c0a1162cb8f442af35eb39abe1694d0bd6fd08d8724c6409feeec",
       "source": "nxextract/run-extractor.sh",
-      "target": "zombieville2/nxextract/run-extractor.sh"
+      "target": "zombievilleusa/nxextract/run-extractor.sh"
     },
     {
       "kind": "nxextract-runtime-env",
       "mode": "0644",
       "sha256": "332919a9960d4317563b647f9932d1a4367da147a425fe2f78eafd706f01563f",
       "source": "nxextract/nxextract-runtime-env.sh",
-      "target": "zombieville2/nxextract/nxextract-runtime-env.sh"
+      "target": "zombievilleusa/nxextract/nxextract-runtime-env.sh"
     },
     {
       "architecture": "armv7",
@@ -233,60 +239,65 @@
       "sha256": "02ce707129b80ca1666f72c9e74792525dd2c7d2ada93bac5a93b9bfb41e3ff6",
       "soname": null,
       "source": "nxextract/nxextract-ui",
-      "target": "zombieville2/nxextract/nxextract-ui"
+      "target": "zombievilleusa/nxextract/nxextract-ui"
     },
     {
       "kind": "payload",
       "mode": "0644",
       "sha256": "4304275f30e076c76abdc0f280f0fdd5537f1ac700953ba1908e29a64d531919",
       "source": "nxextract-version.txt",
-      "target": "zombieville2/nxextract-version.txt"
+      "target": "zombievilleusa/nxextract-version.txt"
+    },
+    {
+      "kind": "payload",
+      "source": "managed",
+      "target": "zombievilleusa/managed"
     }
   ],
   "nxextract": {
     "minimum_version": "1.2.10",
-    "path": "zombieville2/nxextract/nxextract.py",
-    "recipe_path": "zombieville2/extractor.json",
-    "recipe_sha256": "5d294fd90fa0d2d1dcfc91b274a0b8cf3424cfc8f99ad50693a6ad876a68af54",
-    "runner_path": "zombieville2/nxextract/run-extractor.sh",
+    "path": "zombievilleusa/nxextract/nxextract.py",
+    "recipe_path": "zombievilleusa/extractor.json",
+    "recipe_sha256": "32b2b74f2f013248cbab070981d8f550639d33a103d951da8c67543ab2137091",
+    "runner_path": "zombievilleusa/nxextract/run-extractor.sh",
     "runner_sha256": "c931427c7226d22d7e30eee8549b50f0621dca1c9d0336634aca08631f454d7a",
-    "runtime_env_path": "zombieville2/nxextract/nxextract-runtime-env.sh",
+    "runtime_env_path": "zombievilleusa/nxextract/nxextract-runtime-env.sh",
     "runtime_env_sha256": "332919a9960d4317563b647f9932d1a4367da147a425fe2f78eafd706f01563f",
     "sha256": "b1b46ecdf1336b1412d7d3a3d291220aca4834a47730a5545afb382dae6036b5",
-    "ui_path": "zombieville2/nxextract/nxextract-ui",
+    "ui_path": "zombievilleusa/nxextract/nxextract-ui",
     "ui_sha256": "02ce707129b80ca1666f72c9e74792525dd2c7d2ada93bac5a93b9bfb41e3ff6",
     "version": "1.2.10"
   },
   "package": {
-    "id": "zombieville2",
-    "launcher": "Zombieville 2.sh",
+    "id": "zombievilleusa",
+    "launcher": "Zombieville USA.sh",
     "launcher_chain": [
-      "Zombieville 2.sh"
+      "Zombieville USA.sh"
     ],
     "launcher_contract": {
-      "config_path": "zombieville2/nxport.json",
-      "config_sha256": "c649e5f6a4207be0cced8cf5ff91be8645cc71a4d3995a3b98fcb9532398b9ed",
+      "config_path": "zombievilleusa/nxport.json",
+      "config_sha256": "da5d1d15b8f99d2169b5aecb6a38d7e29933f630dbb7678ed45bbfa9366d31f6",
       "generator": "nxbootstrap",
       "version": "0.6.17"
     },
     "license": {
-      "file": "zombieville2/LICENSE",
-      "source_url": "https://github.com/xXJSONDeruloXx/i-port-zombieville2",
+      "file": "zombievilleusa/LICENSE",
+      "source_url": "https://github.com/xXJSONDeruloXx/zombieville-usa-pm",
       "spdx_id": "GPL-3.0-only"
     },
-    "port_dir": "zombieville2",
+    "port_dir": "zombievilleusa",
     "profile": "universal-portmaster",
     "version": "0.1.0-test.1"
   },
   "portmaster_metadata": {
     "gameinfo_xml": {
-      "path": "zombieville2/gameinfo.xml",
-      "sha256": "2598d252deb28c4c47e2c1c6dc993bd24a54b93d031d62c6d75ba14a2a695553"
+      "path": "zombievilleusa/gameinfo.xml",
+      "sha256": "50a49df9abb2d34f000daaab42ad1ea6b0a46c49f554d26067dae6c2c2876aa1"
     },
     "images": [],
     "port_json": {
-      "path": "zombieville2/port.json",
-      "sha256": "fd44166e041b10b9763c418afaf54798de82a5b82aa806418841ce9cb4b2f4d4"
+      "path": "zombievilleusa/port.json",
+      "sha256": "db98938f1f6900eece4683422836e3b0bc28890fa85745ce48689ad6e33aa887"
     }
   },
   "release": {
