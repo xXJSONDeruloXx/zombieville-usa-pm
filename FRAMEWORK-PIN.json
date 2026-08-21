@@ -42,7 +42,7 @@
   },
   "binary": {
     "path": "zombievilleusa",
-    "sha256": "afb60283e25b17ce0ec122adf692973d2dabd7b5b52e7b5964e0a587078716a9",
+    "sha256": "23063a08442e1afb61c8850f83dccbbee9356d637f9f1faa5ee00997b597db71",
     "architecture": "armv7-hard-float",
     "interpreter": "/lib/ld-linux-armhf.so.3",
     "max_glibc": "2.29"

@@ -30,6 +30,18 @@ enum ZvControlMode {
 #define MOTION_REFRESH_INTERVAL_MS 100u
 #define EXIT_CHORD_HOLD_MS 250u
 
+enum {
+  /* SDL's Linux joystick enumeration includes the three non-button key
+   * capabilities before the H700's BTN_* slots. These indices correspond to
+   * the muOS Deeplay-keys device and are only used for that exact mapping. */
+  H700_RAW_A = 4,
+  H700_RAW_B = 3,
+  H700_RAW_X = 6,
+  H700_RAW_Y = 7,
+  H700_RAW_SELECT = 12,
+  H700_RAW_START = 13,
+};
+
 static SDL_GameController *g_controller;
 static uint8_t g_buttons[SDL_CONTROLLER_BUTTON_MAX];
 static uint8_t g_controller_buttons[SDL_CONTROLLER_BUTTON_MAX];
@@ -253,15 +265,20 @@ static void read_controller(void) {
       /* The muOS Deeplay mapping exposes the RG28XX-H's Linux face-button
        * positions as SDL A/B/Y/shoulder. Read the stable raw joystick slots so
        * the physical Nintendo layout remains A=east, B=south, X=north, Y=west.
-       */
+       * Its SELECT/START slots are also outside the SDL controller mapping,
+       * so normalize those labels before the generic chord/key handling. */
       g_controller_buttons[SDL_CONTROLLER_BUTTON_A] =
-          SDL_JoystickGetButton(joystick, 4) != 0;
+          SDL_JoystickGetButton(joystick, H700_RAW_A) != 0;
       g_controller_buttons[SDL_CONTROLLER_BUTTON_B] =
-          SDL_JoystickGetButton(joystick, 3) != 0;
+          SDL_JoystickGetButton(joystick, H700_RAW_B) != 0;
       g_controller_buttons[SDL_CONTROLLER_BUTTON_X] =
-          SDL_JoystickGetButton(joystick, 6) != 0;
+          SDL_JoystickGetButton(joystick, H700_RAW_X) != 0;
       g_controller_buttons[SDL_CONTROLLER_BUTTON_Y] =
-          SDL_JoystickGetButton(joystick, 7) != 0;
+          SDL_JoystickGetButton(joystick, H700_RAW_Y) != 0;
+      g_controller_buttons[SDL_CONTROLLER_BUTTON_BACK] =
+          SDL_JoystickGetButton(joystick, H700_RAW_SELECT) != 0;
+      g_controller_buttons[SDL_CONTROLLER_BUTTON_START] =
+          SDL_JoystickGetButton(joystick, H700_RAW_START) != 0;
     }
   }
   for (int button = 0; button < SDL_CONTROLLER_BUTTON_MAX; button++)

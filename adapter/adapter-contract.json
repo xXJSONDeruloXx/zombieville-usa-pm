@@ -1,9 +1,9 @@
 {
   "schema": "nxadapter-contract-v1",
   "schema_version": 1,
-  "status": "development",
+  "status": "release-candidate",
   "release_ready": false,
-  "release_boundary": "ARMv7 QEMU gameplay and audio are proven; physical controller validation remains",
+  "release_boundary": "muOS H700 ADB gameplay, controls, performance A/B, and clean exit are proven; final PortMaster framework bundle audit remains",
   "runtime_owner": "Unity 4.7.2 Android bridge",
   "identity": {
     "android_package": "com.MikaMobile.ZombievilleUSA",
@@ -80,7 +80,7 @@
       "start": "Pause / joystick button 0",
       "back": "Cancel / joystick button 1"
     },
-    "physical_validation": false
+    "physical_validation": true
   },
   "audio": {
     "status": "qemu-gameplay-and-handheld-intro-validated",

@@ -3,12 +3,12 @@
   "schema_version": 1,
   "generator": {
     "name": "zombievilleusa-qemu-gameplay-build",
-    "version": "0.1.0-test.1"
+    "version": "0.1.0-test.2"
   },
   "claims": {
     "deterministic_scaffold": true,
     "qemu_runtime_proven": true,
-    "physical_support_proven": false,
+    "physical_support_proven": true,
     "release_ready": false
   },
   "artifacts": [
@@ -20,12 +20,12 @@
     {
       "mode": "0755",
       "path": "zombievilleusa",
-      "sha256": "afb60283e25b17ce0ec122adf692973d2dabd7b5b52e7b5964e0a587078716a9"
+      "sha256": "23063a08442e1afb61c8850f83dccbbee9356d637f9f1faa5ee00997b597db71"
     },
     {
       "mode": "0644",
       "path": "managed/Assembly-UnityScript.dll",
-      "sha256": "0461a7285e822c8f0c89bf21cc7c6aec69437bd38666a3c51d241027f6897b56"
+      "sha256": "8cf7f9235f81e438fd6eb3e0c8cf4f79ca7c3240f5b6533bf5afd1cb0cdfd0bf"
     }
   ],
   "source_pins": {

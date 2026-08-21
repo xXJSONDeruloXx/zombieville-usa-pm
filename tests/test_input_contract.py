@@ -70,6 +70,15 @@ checks = {
             "POINTER_STICK_DEADZONE",
         )
     ),
+    "H700 normalizes physical Start and Select": all(
+        token in source
+        for token in (
+            "H700_RAW_SELECT = 12",
+            "H700_RAW_START = 13",
+            "SDL_CONTROLLER_BUTTON_BACK",
+            "SDL_CONTROLLER_BUTTON_START",
+        )
+    ),
     "keyboard fallback is retained alongside a controller": all(
         token in source for token in (
             "g_keyboard_buttons",

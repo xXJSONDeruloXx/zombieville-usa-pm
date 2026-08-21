@@ -20,6 +20,8 @@
   target-pointer control, and a held Start+Select exit chord.
 - Removed redundant per-frame diagnostic work from the native bridge and kept
   opt-in `ZV_PERF_TRACE` timing for diagnosing Unity render and level-load cost.
+- Removed the redundant title digit cleanup scan; an H700 A/B trace reduced the
+  observed New Game transition while preserving the original level generator.
 - Reworked the managed compatibility asset's menu and character-select hit
   paths while preserving the original gameplay and level-generation code.
 - Documented the remaining synchronous first-level asset-generation wait after

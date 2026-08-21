@@ -95,7 +95,7 @@
         "libz.so.1"
       ],
       "provenance": "port build script; framework pinned by FRAMEWORK-PIN.json",
-      "sha256": "afb60283e25b17ce0ec122adf692973d2dabd7b5b52e7b5964e0a587078716a9",
+      "sha256": "23063a08442e1afb61c8850f83dccbbee9356d637f9f1faa5ee00997b597db71",
       "soname": null,
       "source": "zombievilleusa",
       "target": "zombievilleusa/zombievilleusa"
@@ -287,7 +287,7 @@
     },
     "port_dir": "zombievilleusa",
     "profile": "universal-portmaster",
-    "version": "0.1.0-test.1"
+    "version": "0.1.0-test.2"
   },
   "portmaster_metadata": {
     "gameinfo_xml": {

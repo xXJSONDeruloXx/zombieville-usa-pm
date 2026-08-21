@@ -22,7 +22,7 @@ assembly = root / "managed" / "Assembly-UnityScript.dll"
 if not assembly.is_file():
     raise SystemExit("zombievilleusa package contract: FAIL managed assembly missing")
 if hashlib.sha256(assembly.read_bytes()).hexdigest() != (
-    "22b921810e671beb4f23920ea7578315ecf95749b62a262fdc2f97c32ee5b115"
+    "8cf7f9235f81e438fd6eb3e0c8cf4f79ca7c3240f5b6533bf5afd1cb0cdfd0bf"
 ):
     raise SystemExit("zombievilleusa package contract: FAIL managed assembly hash")
 

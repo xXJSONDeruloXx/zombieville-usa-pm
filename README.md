@@ -61,7 +61,9 @@ SDL swap, `glFinish`, cursor, or audio bridge. Motion injection is cached and
 limited to changed/non-neutral samples, and `ZV_PERF_TRACE=1` enables frame,
 input, and render timing in the port log. Unsafe preload/object-reuse attempts
 were rejected after they triggered Mono assertions, so the shipped build keeps
-the original level semantics and reports this first-level load as a known
+the original level semantics. Removing the redundant title `digit` cleanup
+scan reduced the same-trace H700 New Game transition from about 34 seconds to
+about 26 seconds, but synchronous house generation remains a known
 Unity-on-H700 limitation.
 
 ## Development
